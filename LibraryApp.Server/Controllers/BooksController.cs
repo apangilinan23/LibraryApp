@@ -1,13 +1,13 @@
 using Google.Protobuf.WellKnownTypes;
-using LibraryApp.Contracts;
 using LibraryApp.Server.Models;
 using Microsoft.AspNetCore.Mvc;
+using static LibraryApp.Contracts.LibraryRpc;
 
 namespace LibraryApp.Server.Controllers;
 
 [ApiController]
 [Route("api/books")]
-public sealed class BooksController(LibraryRpc.LibraryRpcClient library) : ControllerBase
+public sealed class BooksController(LibraryRpcClient library) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<BookResponse>>> Get(CancellationToken cancellationToken)
@@ -18,7 +18,7 @@ public sealed class BooksController(LibraryRpc.LibraryRpcClient library) : Contr
 
     [HttpPost]
     [ProducesResponseType<BookResponse>(StatusCodes.Status201Created)]
-    public async Task<ActionResult<BookResponse>> Create(Models.CreateBookRequest request, CancellationToken cancellationToken)
+    public async Task<ActionResult<BookResponse>> Create(CreateBookRequest request, CancellationToken cancellationToken)
     {
         var reply = await library.CreateBookAsync(new Contracts.CreateBookRequest
         {

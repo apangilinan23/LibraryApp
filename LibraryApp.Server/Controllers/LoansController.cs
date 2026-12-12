@@ -1,13 +1,13 @@
 using Google.Protobuf.WellKnownTypes;
-using LibraryApp.Contracts;
 using LibraryApp.Server.Models;
 using Microsoft.AspNetCore.Mvc;
+using static LibraryApp.Contracts.LibraryRpc;
 
 namespace LibraryApp.Server.Controllers;
 
 [ApiController]
 [Route("api/loans")]
-public sealed class LoansController(LibraryRpc.LibraryRpcClient library) : ControllerBase
+public sealed class LoansController(LibraryRpcClient library) : ControllerBase
 {
     [HttpPost]
     [ProducesResponseType<LoanResponse>(StatusCodes.Status201Created)]

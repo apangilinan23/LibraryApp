@@ -3,12 +3,13 @@ using Google.Protobuf.WellKnownTypes;
 using LibraryApp.Contracts;
 using LibraryApp.Server.Models;
 using Microsoft.AspNetCore.Mvc;
+using static LibraryApp.Contracts.LibraryRpc;
 
 namespace LibraryApp.Server.Controllers;
 
 [ApiController]
 [Route("api/insights")]
-public sealed class InsightsController(LibraryRpc.LibraryRpcClient library) : ControllerBase
+public sealed class InsightsController(LibraryRpcClient library) : ControllerBase
 {
     [HttpGet("most-borrowed-books")]
     public async Task<ActionResult<IReadOnlyList<BookRankingResponse>>> MostBorrowedBooks([FromQuery] int limit = 10,

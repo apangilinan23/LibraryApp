@@ -1,13 +1,13 @@
 using Google.Protobuf.WellKnownTypes;
-using LibraryApp.Contracts;
 using LibraryApp.Server.Models;
 using Microsoft.AspNetCore.Mvc;
+using static LibraryApp.Contracts.LibraryRpc;
 
 namespace LibraryApp.Server.Controllers;
 
 [ApiController]
 [Route("api/borrowers")]
-public sealed class BorrowersController(LibraryRpc.LibraryRpcClient library) : ControllerBase
+public sealed class BorrowersController(LibraryRpcClient library) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<BorrowerResponse>>> Get(CancellationToken cancellationToken)
@@ -18,7 +18,7 @@ public sealed class BorrowersController(LibraryRpc.LibraryRpcClient library) : C
 
     [HttpPost]
     [ProducesResponseType<BorrowerResponse>(StatusCodes.Status201Created)]
-    public async Task<ActionResult<BorrowerResponse>> Create(Models.CreateBorrowerRequest request, CancellationToken cancellationToken)
+    public async Task<ActionResult<BorrowerResponse>> Create(CreateBorrowerRequest request, CancellationToken cancellationToken)
     {
         var reply = await library.CreateBorrowerAsync(new Contracts.CreateBorrowerRequest { Name = request.Name },
             deadline: DateTime.UtcNow.AddSeconds(30), cancellationToken: cancellationToken);
