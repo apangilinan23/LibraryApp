@@ -7,7 +7,7 @@ using Xunit;
 
 namespace LibraryApp.Tests;
 
-[Trait("Category", "Integration")]
+[Trait("Category", "Unit")]
 public sealed class MigrationTests
 {
     [Fact]

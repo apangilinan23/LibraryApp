@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 var seedRequested = args.Contains("--seed", StringComparer.OrdinalIgnoreCase);
 var builder = WebApplication.CreateBuilder(args.Where(arg => !string.Equals(arg, "--seed", StringComparison.OrdinalIgnoreCase)).ToArray());
 builder.Services.AddGrpc(options => options.Interceptors.Add<BusinessExceptionInterceptor>());
+builder.Services.AddScoped<ILibraryRepository, EfLibraryRepository>();
 builder.Services.AddScoped<IBookService, BookService>();
 builder.Services.AddScoped<IBorrowerService, BorrowerService>();
 builder.Services.AddScoped<ILendingService, LendingService>();
@@ -22,7 +23,7 @@ if (seedRequested)
     {
         throw new InvalidOperationException("Apply the database migrations manually before running the seeder.");
     }
-    await DatabaseSeeder.SeedAsync(db, app.Logger);
+    await DatabaseSeeder.SeedAsync(scope.ServiceProvider.GetRequiredService<ILibraryRepository>(), app.Logger);
     return;
 }
 app.MapGrpcService<LibraryGrpcService>();

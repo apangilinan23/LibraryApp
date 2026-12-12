@@ -1,21 +1,11 @@
-using System.Data;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace LibraryApp.Service.Data;
 
 public static class DatabaseSeeder
 {
-    public static async Task<bool> SeedAsync(LibraryDbContext db, ILogger logger, CancellationToken cancellationToken = default)
+    public static async Task<bool> SeedAsync(ILibraryRepository repository, ILogger logger, CancellationToken cancellationToken = default)
     {
-        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
-        if (await db.Books.AnyAsync(cancellationToken) || await db.Borrowers.AnyAsync(cancellationToken)
-            || await db.Loans.AnyAsync(cancellationToken))
-        {
-            logger.LogInformation("Demo seeding skipped: a library table already contains data. No records were changed.");
-            return false;
-        }
-
         Book[] books =
         [
             new() { Title = "Dune", Author = "Frank Herbert", PageCount = 300 },
@@ -45,11 +35,11 @@ public static class DatabaseSeeder
             new() { Book = books[3], Borrower = borrowers[0], BorrowedAt = start.AddDays(24), ReturnedAt = start.AddDays(28) }
         ];
 
-        db.Books.AddRange(books);
-        db.Borrowers.AddRange(borrowers);
-        db.Loans.AddRange(loans);
-        await db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
+        if (!await repository.TrySeedAsync(books, borrowers, loans, cancellationToken))
+        {
+            logger.LogInformation("Demo seeding skipped: a library table already contains data. No records were changed.");
+            return false;
+        }
         logger.LogInformation("Demo data seeded: {BookCount} books, {BorrowerCount} borrowers, {LoanCount} related loans.",
             books.Length, borrowers.Length, loans.Length);
         logger.LogInformation("Demo reading pace: GET /api/insights/loans/{LoanId}/reading-pace (book {BookId}, borrower {BorrowerId}).",
