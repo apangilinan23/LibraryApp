@@ -141,6 +141,21 @@ public sealed class LibraryServiceTests
         await app.WithDatabase(async db => Assert.Equal(4, await db.Loans.CountAsync()));
     }
 
+    [Theory]
+    [InlineData(true, "Borrow time must be a valid timestamp.")]
+    [InlineData(false, "Borrow time is required.")]
+    public async Task InvalidOrMissingProtobufTimestampIsRejected(bool malformed, string expectedDetail)
+    {
+        await using var app = new TestApplication();
+        var error = await Assert.ThrowsAsync<RpcException>(async () => await app.Rpc.BorrowBookAsync(new BorrowBookRequest
+        {
+            BookId = 1, BorrowerId = 1, BorrowedAt = malformed ? new Timestamp { Seconds = long.MaxValue } : null
+        }));
+        Assert.Equal(StatusCode.InvalidArgument, error.StatusCode);
+        Assert.Equal(expectedDetail, error.Status.Detail);
+        await app.WithDatabase(async db => Assert.Equal(0, await db.Loans.CountAsync()));
+    }
+
     [Fact]
     public async Task RelationalDatabaseRejectsConcurrentActiveLoansForSameBook()
     {

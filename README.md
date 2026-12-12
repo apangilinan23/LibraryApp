@@ -5,9 +5,15 @@ Server-first implementation of the assignment's main Library API task. The exist
 ## Architecture
 
 - **LibraryApp.Server**: ASP.NET Core HTTP API and Swagger UI; communicates with the service through generated gRPC clients. It has no database dependency and does not launch or build the client app.
-- **LibraryApp.Service**: separate ASP.NET Core gRPC host containing business logic and EF Core database operations.
+- **LibraryApp.Service**: separate ASP.NET Core gRPC host. `LibraryGrpcService` is a thin transport adapter; business rules and EF Core operations live in the `Business` folder.
 - **LibraryApp.Contracts**: shared protobuf messages and generated gRPC client/server contracts.
 - **LibraryApp.Tests**: automated unit, functional, relational integration, and complete-flow system tests.
+
+Within LibraryApp.Service, DI injects `IBookService`, `IBorrowerService`, `ILendingService`, and `IInsightsService` into the gRPC adapter. Their scoped implementations handle validation, lending rules, reporting, and persistence using ordinary .NET inputs/results and `CancellationToken`, without depending on protobuf messages or gRPC types. The adapter converts protobuf messages and timestamps and passes cancellation to these services. `BusinessExceptionInterceptor` maps typed business failures to gRPC statuses: invalid input to `InvalidArgument`, missing records to `NotFound`, and conflicts to `FailedPrecondition`. Unexpected exceptions retain normal gRPC error handling. The HTTP API's existing status mapping remains unchanged.
+
+```text
+Angular frontend -> HTTP API -> gRPC adapter -> Business services -> EF Core -> SQL Server
+```
 
 Authentication and authorization are outside the assignment scope. The internal gRPC endpoint is local HTTP/2; do not expose this development configuration publicly.
 

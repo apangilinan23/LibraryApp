@@ -1,10 +1,15 @@
 using LibraryApp.Service;
+using LibraryApp.Service.Business;
 using LibraryApp.Service.Data;
 using Microsoft.EntityFrameworkCore;
 
 var seedRequested = args.Contains("--seed", StringComparer.OrdinalIgnoreCase);
 var builder = WebApplication.CreateBuilder(args.Where(arg => !string.Equals(arg, "--seed", StringComparison.OrdinalIgnoreCase)).ToArray());
-builder.Services.AddGrpc();
+builder.Services.AddGrpc(options => options.Interceptors.Add<BusinessExceptionInterceptor>());
+builder.Services.AddScoped<IBookService, BookService>();
+builder.Services.AddScoped<IBorrowerService, BorrowerService>();
+builder.Services.AddScoped<ILendingService, LendingService>();
+builder.Services.AddScoped<IInsightsService, InsightsService>();
 builder.Services.AddDbContext<LibraryDbContext>(options => options.UseSqlServer(
     builder.Configuration.GetConnectionString("LibraryApp")
     ?? throw new InvalidOperationException("ConnectionStrings:LibraryApp is required.")));
