@@ -3,6 +3,9 @@
     <Build />
     <Deploy />
   </Project>
+  <Project Path="LibraryApp.Contracts/LibraryApp.Contracts.csproj" />
   <Project Path="LibraryApp.Server/LibraryApp.Server.csproj" />
+  <Project Path="LibraryApp.Service/LibraryApp.Service.csproj" />
+  <Project Path="LibraryApp.Tests/LibraryApp.Tests.csproj" />
   <Project Path="WarmUp/WarmUp/WarmUp.csproj" />
 </Solution>

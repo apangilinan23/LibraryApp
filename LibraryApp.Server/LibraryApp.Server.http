@@ -1,6 +1,57 @@
-@LibraryApp.Server_HostAddress = http://localhost:5195
+@LibraryApp.Server_HostAddress = https://localhost:7294
+@bookId = 1
+@borrowerId = 1
+@loanId = 1
 
-GET {{LibraryApp.Server_HostAddress}}/weatherforecast/
+GET {{LibraryApp.Server_HostAddress}}/api/books
 Accept: application/json
+
+###
+POST {{LibraryApp.Server_HostAddress}}/api/books
+Content-Type: application/json
+
+{
+  "title": "Dune",
+  "author": "Frank Herbert",
+  "pageCount": 300
+}
+
+###
+POST {{LibraryApp.Server_HostAddress}}/api/borrowers
+Content-Type: application/json
+
+{
+  "name": "Alice"
+}
+
+###
+POST {{LibraryApp.Server_HostAddress}}/api/loans
+Content-Type: application/json
+
+{
+  "bookId": {{bookId}},
+  "borrowerId": {{borrowerId}},
+  "borrowedAt": "2026-01-01T00:00:00Z"
+}
+
+###
+PUT {{LibraryApp.Server_HostAddress}}/api/loans/{{loanId}}/return
+Content-Type: application/json
+
+{
+  "returnedAt": "2026-01-04T00:00:00Z"
+}
+
+###
+GET {{LibraryApp.Server_HostAddress}}/api/insights/most-borrowed-books?limit=10
+
+###
+GET {{LibraryApp.Server_HostAddress}}/api/insights/top-borrowers?from=2026-01-01T00:00:00Z&to=2026-02-01T00:00:00Z&limit=10
+
+###
+GET {{LibraryApp.Server_HostAddress}}/api/insights/loans/{{loanId}}/reading-pace
+
+###
+GET {{LibraryApp.Server_HostAddress}}/api/insights/books/{{bookId}}/related?limit=10
 
 ###

@@ -1,1 +1,114 @@
 # LibraryApp
+
+Server-first implementation of the assignment's main Library API task. The existing client and WarmUp applications are unchanged.
+
+## Architecture
+
+- **LibraryApp.Server**: ASP.NET Core HTTP API and Swagger UI; communicates with the service through generated gRPC clients. It has no database dependency and does not launch or build the client app.
+- **LibraryApp.Service**: separate ASP.NET Core gRPC host containing business logic and EF Core database operations.
+- **LibraryApp.Contracts**: shared protobuf messages and generated gRPC client/server contracts.
+- **LibraryApp.Tests**: automated unit, functional, relational integration, and complete-flow system tests.
+
+Authentication and authorization are outside the assignment scope. The internal gRPC endpoint is local HTTP/2; do not expose this development configuration publicly.
+
+## Prerequisites
+
+- .NET 10 SDK/runtime (or a newer SDK capable of targeting .NET 10).
+- SQL Server Express at `Adrian\SQLEXPRESS`, with Windows authentication and permission to create a database.
+- SQL Server Management Studio (SSMS) or `sqlcmd` for the optional SQL-script route.
+
+The connection string is in `LibraryApp.Service\appsettings.json` and targets **LibraryApp**. `TrustServerCertificate=True` is for the local SQL Express development instance. Override configuration through `ConnectionStrings__LibraryApp` if needed; do not commit passwords.
+
+## Create the database manually
+
+**Nothing creates or migrates your SQL Server database at application startup.** Choose one route from the repository root:
+
+### Option A: run the supplied SQL script
+
+Open `LibraryApp.Service\Migrations\LibraryApp.sql` in SSMS while connected to `Adrian\SQLEXPRESS`, then execute the entire script. It creates `LibraryApp` if absent, selects it, and applies the initial migration with migration-history guards. No SQLCMD mode is required. Do not run individual table batches separately from their migration-history batches.
+
+Alternatively, with `sqlcmd` installed:
+
+```powershell
+sqlcmd -S "Adrian\SQLEXPRESS" -E -b -i .\LibraryApp.Service\Migrations\LibraryApp.sql
+```
+
+### Option B: apply the EF Core migration yourself
+
+Open PowerShell in the repository root (`E:\Personal\LibraryApp`), then run:
+
+```powershell
+dotnet tool restore
+dotnet ef database update --project .\LibraryApp.Service\LibraryApp.Service.csproj --startup-project .\LibraryApp.Service\LibraryApp.Service.csproj
+```
+
+The first command restores the repository's EF Core CLI tool. The second creates **LibraryApp** on **Adrian\SQLEXPRESS** if the database does not exist, then applies `InitialCreate` to create its tables using Windows authentication. Run it manually only when you are ready to modify the database; starting either server does not apply migrations. Do not use `EnsureCreated` on the SQL Server database.
+
+Application tables use explicit singular names: **Book**, **Borrower**, **Loan**. Plural DbSet property names do not affect table names. EF's standard `__EFMigrationsHistory` table tracks applied migrations. Foreign keys restrict deletion, checks enforce positive page counts and valid return times, and a filtered unique index prevents two active loans for the same book. Returning a loan also uses optimistic concurrency protection.
+
+For later model changes:
+
+```powershell
+dotnet ef migrations add YourMigrationName --project .\LibraryApp.Service\LibraryApp.Service.csproj --startup-project .\LibraryApp.Service\LibraryApp.Service.csproj
+dotnet ef migrations script --idempotent --project .\LibraryApp.Service\LibraryApp.Service.csproj --startup-project .\LibraryApp.Service\LibraryApp.Service.csproj --output .\migration.sql
+```
+
+A newly generated EF SQL script assumes the target database already exists; the supplied initial `LibraryApp.sql` adds the database-creation preamble.
+
+## Run the servers
+
+After manually creating the database, use two terminals from the repository root:
+
+```powershell
+# Terminal 1: gRPC service, HTTP/2 on localhost:5196
+dotnet run --project .\LibraryApp.Service\LibraryApp.Service.csproj
+```
+
+```powershell
+# Terminal 2: Swagger-enabled HTTP API
+dotnet dev-certs https --trust
+dotnet run --project .\LibraryApp.Server\LibraryApp.Server.csproj --launch-profile https
+```
+
+Open **https://localhost:7294/swagger**. The OpenAPI document is at `/swagger/v1/swagger.json`. In Visual Studio, configure both LibraryApp.Service and LibraryApp.Server as startup projects; the Server launch profile opens Swagger. The service address is configured under `LibraryService:Address` in the API's settings.
+
+There is no automatic sample-data seeding. Use Swagger or the requests in `LibraryApp.Server\LibraryApp.Server.http` to create a book, create a borrower, borrow, return, and query insights. Replace the example IDs with those returned by the API.
+
+## HTTP API
+
+| Method | Route | Purpose |
+| --- | --- | --- |
+| GET / POST | `/api/books` | List inventory / create a book |
+| GET / POST | `/api/borrowers` | List / create borrowers |
+| POST | `/api/loans` | Borrow a book |
+| PUT | `/api/loans/{id}/return` | Return a loan |
+| GET | `/api/insights/most-borrowed-books?limit=10` | Rank books by total loans |
+| GET | `/api/insights/top-borrowers?from=2026-01-01T00:00:00Z&to=2026-02-01T00:00:00Z&limit=10` | Rank borrowers within a time frame |
+| GET | `/api/insights/loans/{id}/reading-pace` | Estimate pages/day for a returned loan |
+| GET | `/api/insights/books/{id}/related?limit=10` | Other books read by the same borrowers |
+
+Rules and assumptions:
+
+- Each book record represents one lendable copy; availability means it has no active loan.
+- Borrow/return timestamps are supplied by the caller. Use ISO 8601 with `Z` or an explicit offset; timestamps are normalized and stored as UTC.
+- Time-frame filtering uses the borrow timestamp, includes `from`, and excludes `to`; both values are required and `from < to`.
+- Rankings count all loans, including currently active loans. Books/borrowers without matching loans are omitted. Ties are ordered by ascending ID. `limit` defaults to 10 and must be 1-100.
+- Related-book `borrowCount` means **distinct shared borrowers**, not repeated loans; the requested book is excluded.
+- Reading pace = page count / elapsed fractional days, assuming continuous reading. It is reported per returned loan and includes the borrower ID. Unreturned loans yield 409; return times must be strictly after borrow times.
+- Invalid requests yield 400, missing records 404, lending conflicts 409, and an unavailable service 503. Errors use Problem Details, and service failures are logged. Internal failure details are not exposed.
+
+## Run the tests
+
+```powershell
+dotnet test .\LibraryApp.Tests\LibraryApp.Tests.csproj
+```
+
+Or build the test project and use Visual Studio Test Explorer. Run a category with, for example:
+
+```powershell
+dotnet test .\LibraryApp.Tests\LibraryApp.Tests.csproj --filter "Category=Unit"
+```
+
+The TDD cycle began with 24 tests: 23 failed against unimplemented behavior and one relational constraint test passed. The implementation then made those tests pass; a migration test additionally checks the SQL Server migration's tables, foreign keys, filtered index, generated SQL, and model consistency.
+
+Tests use an isolated SQLite relational database per test and real HTTP/gRPC pipelines hosted by TestServer. They do **not** connect to or modify SQL Server. SQL Server migration SQL is generated and inspected without executing it; real SQL Server deployment and SQL Server-specific concurrency behavior still require manual verification after you apply the migration.

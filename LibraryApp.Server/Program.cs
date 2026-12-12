@@ -1,28 +1,26 @@
+using LibraryApp.Contracts;
+using LibraryApp.Server;
+
 var builder = WebApplication.CreateBuilder(args);
-
-// Add services to the container.
-
 builder.Services.AddControllers();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<GrpcExceptionHandler>();
+builder.Services.AddGrpcClient<LibraryRpc.LibraryRpcClient>(options =>
+    options.Address = new Uri(builder.Configuration["LibraryService:Address"]
+        ?? throw new InvalidOperationException("LibraryService:Address is required.")));
 
 var app = builder.Build();
-
-app.UseDefaultFiles();
-app.MapStaticAssets();
-
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
-{
-    app.MapOpenApi();
-}
-
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+app.UseSwagger();
+app.UseSwaggerUI();
 app.UseHttpsRedirection();
-
-app.UseAuthorization();
-
 app.MapControllers();
-
-app.MapFallbackToFile("/index.html");
-
 app.Run();
+
+namespace LibraryApp.Server
+{
+    public partial class ServerProgram;
+}

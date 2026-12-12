@@ -1,0 +1,37 @@
+syntax = "proto3";
+option csharp_namespace = "LibraryApp.Contracts";
+package library;
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+service LibraryRpc {
+  rpc CreateBook (CreateBookRequest) returns (BookReply);
+  rpc GetBooks (google.protobuf.Empty) returns (BooksReply);
+  rpc CreateBorrower (CreateBorrowerRequest) returns (BorrowerReply);
+  rpc GetBorrowers (google.protobuf.Empty) returns (BorrowersReply);
+  rpc BorrowBook (BorrowBookRequest) returns (LoanReply);
+  rpc ReturnBook (ReturnBookRequest) returns (LoanReply);
+  rpc MostBorrowedBooks (LimitRequest) returns (BookRankingsReply);
+  rpc TopBorrowers (TimeFrameRequest) returns (BorrowerRankingsReply);
+  rpc ReadingPace (IdRequest) returns (ReadingPaceReply);
+  rpc RelatedBooks (RelatedBooksRequest) returns (BookRankingsReply);
+}
+
+message CreateBookRequest { string title = 1; string author = 2; int32 page_count = 3; }
+message BookReply { int32 id = 1; string title = 2; string author = 3; int32 page_count = 4; bool is_available = 5; }
+message BooksReply { repeated BookReply books = 1; }
+message CreateBorrowerRequest { string name = 1; }
+message BorrowerReply { int32 id = 1; string name = 2; }
+message BorrowersReply { repeated BorrowerReply borrowers = 1; }
+message BorrowBookRequest { int32 book_id = 1; int32 borrower_id = 2; google.protobuf.Timestamp borrowed_at = 3; }
+message ReturnBookRequest { int32 loan_id = 1; google.protobuf.Timestamp returned_at = 2; }
+message LoanReply { int32 id = 1; int32 book_id = 2; int32 borrower_id = 3; google.protobuf.Timestamp borrowed_at = 4; google.protobuf.Timestamp returned_at = 5; }
+message IdRequest { int32 id = 1; }
+message LimitRequest { int32 limit = 1; }
+message TimeFrameRequest { google.protobuf.Timestamp from = 1; google.protobuf.Timestamp to = 2; int32 limit = 3; }
+message RelatedBooksRequest { int32 book_id = 1; int32 limit = 2; }
+message BookRankingReply { int32 book_id = 1; string title = 2; int32 borrow_count = 3; }
+message BookRankingsReply { repeated BookRankingReply books = 1; }
+message BorrowerRankingReply { int32 borrower_id = 1; string name = 2; int32 borrow_count = 3; }
+message BorrowerRankingsReply { repeated BorrowerRankingReply borrowers = 1; }
+message ReadingPaceReply { int32 loan_id = 1; int32 borrower_id = 2; int32 book_id = 3; double days = 4; double pages_per_day = 5; }
