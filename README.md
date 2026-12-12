@@ -14,26 +14,18 @@ Authentication and authorization are outside the assignment scope. The internal 
 ## Prerequisites
 
 - .NET 10 SDK/runtime (or a newer SDK capable of targeting .NET 10).
-- SQL Server Express at `Adrian\SQLEXPRESS`, with Windows authentication and permission to create a database.
+- Your own SQL Server or SQL Server Express instance, with Windows authentication and permission to create a database.
 - SQL Server Management Studio (SSMS) or `sqlcmd` for the optional SQL-script route.
 
-The connection string is in `LibraryApp.Service\appsettings.json` and targets **LibraryApp**. `TrustServerCertificate=True` is for the local SQL Express development instance. Override configuration through `ConnectionStrings__LibraryApp` if needed; do not commit passwords.
+The connection string is in `LibraryApp.Service\appsettings.json` and targets **LibraryApp**. Set its `Server` value to your own SQL Server instance before applying migrations or running the service. `TrustServerCertificate=True` is for local development. Alternatively, override the connection string through `ConnectionStrings__LibraryApp`; do not commit passwords.
 
 ## Create the database manually
 
 **Nothing creates or migrates your SQL Server database at application startup.** Choose one route from the repository root:
 
-### Option A: run the supplied SQL script
+### Option A: apply the EF Core migration yourself (recommended)
 
-Open `LibraryApp.Service\Migrations\LibraryApp.sql` in SSMS while connected to `Adrian\SQLEXPRESS`, then execute the entire script. It creates `LibraryApp` if absent, selects it, and applies the initial migration with migration-history guards. No SQLCMD mode is required. Do not run individual table batches separately from their migration-history batches.
-
-Alternatively, with `sqlcmd` installed:
-
-```powershell
-sqlcmd -S "Adrian\SQLEXPRESS" -E -b -i .\LibraryApp.Service\Migrations\LibraryApp.sql
-```
-
-### Option B: apply the EF Core migration yourself
+This route does not require installing SSMS or `sqlcmd`.
 
 Open PowerShell in the repository root (`E:\Personal\LibraryApp`), then run:
 
@@ -42,7 +34,17 @@ dotnet tool restore
 dotnet ef database update --project .\LibraryApp.Service\LibraryApp.Service.csproj --startup-project .\LibraryApp.Service\LibraryApp.Service.csproj
 ```
 
-The first command restores the repository's EF Core CLI tool. The second creates **LibraryApp** on **Adrian\SQLEXPRESS** if the database does not exist, then applies `InitialCreate` to create its tables using Windows authentication. Run it manually only when you are ready to modify the database; starting either server does not apply migrations. Do not use `EnsureCreated` on the SQL Server database.
+The first command restores the repository's EF Core CLI tool. The second creates **LibraryApp** on the SQL Server instance configured in your connection string if the database does not exist, then applies `InitialCreate` to create its tables using Windows authentication. Run it manually only when you are ready to modify the database; starting either server does not apply migrations. Do not use `EnsureCreated` on the SQL Server database.
+
+### Option B: run the supplied SQL script
+
+Open `LibraryApp.Service\Migrations\LibraryApp.sql` in SSMS while connected to your own SQL Server instance, then execute the entire script. It creates `LibraryApp` if absent, selects it, and applies the initial migration with migration-history guards. No SQLCMD mode is required. Do not run individual table batches separately from their migration-history batches.
+
+Alternatively, with `sqlcmd` installed, replace `<your-sql-server-instance>` with your instance name:
+
+```powershell
+sqlcmd -S "<your-sql-server-instance>" -E -b -i .\LibraryApp.Service\Migrations\LibraryApp.sql
+```
 
 Application tables use explicit singular names: **Book**, **Borrower**, **Loan**. Plural DbSet property names do not affect table names. EF's standard `__EFMigrationsHistory` table tracks applied migrations. Foreign keys restrict deletion, checks enforce positive page counts and valid return times, and a filtered unique index prevents two active loans for the same book. Returning a loan also uses optimistic concurrency protection.
 
@@ -57,7 +59,30 @@ A newly generated EF SQL script assumes the target database already exists; the 
 
 ## Run the servers
 
-After manually creating the database, use two terminals from the repository root:
+After manually creating the database, choose one of these options. Both LibraryApp.Service and LibraryApp.Server must be running for the library endpoints to work.
+
+### Option A: start both projects from Visual Studio
+
+1. Open the solution, right-click it in Solution Explorer, and select **Configure Startup Projects**.
+2. Select **Multiple startup projects** and configure the actions:
+
+   | Project | Action |
+   | --- | --- |
+   | LibraryApp.Service | Start |
+   | LibraryApp.Server | Start |
+   | libraryapp.client | None |
+   | WarmUp | None |
+   | LibraryApp.Contracts | None |
+   | LibraryApp.Tests | None |
+
+3. Move **LibraryApp.Service** above **LibraryApp.Server** in the startup order. Select the Server's **https** launch profile/debug target.
+4. Apply the configuration and press **F5** (debugging) or **Ctrl+F5** (without debugging). Accept the HTTPS development certificate trust prompt if shown.
+
+The gRPC service listens on `http://localhost:5196`, and the Server launch profile opens Swagger at **https://localhost:7294/swagger**.
+
+### Option B: start both projects from PowerShell
+
+Use two terminals from the repository root:
 
 ```powershell
 # Terminal 1: gRPC service, HTTP/2 on localhost:5196
@@ -70,7 +95,7 @@ dotnet dev-certs https --trust
 dotnet run --project .\LibraryApp.Server\LibraryApp.Server.csproj --launch-profile https
 ```
 
-Open **https://localhost:7294/swagger**. The OpenAPI document is at `/swagger/v1/swagger.json`. In Visual Studio, configure both LibraryApp.Service and LibraryApp.Server as startup projects; the Server launch profile opens Swagger. The service address is configured under `LibraryService:Address` in the API's settings.
+Open **https://localhost:7294/swagger**. The OpenAPI document is at `/swagger/v1/swagger.json`. The service address is configured under `LibraryService:Address` in the API's settings.
 
 There is no automatic sample-data seeding. Use Swagger or the requests in `LibraryApp.Server\LibraryApp.Server.http` to create a book, create a borrower, borrow, return, and query insights. Replace the example IDs with those returned by the API.
 
