@@ -48,7 +48,23 @@ sqlcmd -S "<your-sql-server-instance>" -E -b -i .\LibraryApp.Service\Migrations\
 
 Application tables use explicit singular names: **Book**, **Borrower**, **Loan**. Plural DbSet property names do not affect table names. EF's standard `__EFMigrationsHistory` table tracks applied migrations. Foreign keys restrict deletion, checks enforce positive page counts and valid return times, and a filtered unique index prevents two active loans for the same book. Returning a loan also uses optimistic concurrency protection.
 
-For later model changes:
+## Seed demo data (optional)
+
+After creating the database and tables using either option above, run this command manually from the repository root:
+
+```powershell
+dotnet run --project .\LibraryApp.Service\LibraryApp.Service.csproj -- --seed
+```
+
+The command uses your configured SQL Server connection, seeds the data, and exits without starting the gRPC server. It does not create the database or apply migrations. Normal server startup does not seed data.
+
+The seeder inserts **5 books**, **3 demo borrowers**, and **10 loans** in a single transaction. Loans reference the inserted books and borrowers through EF navigation properties, so foreign keys use the database-generated IDs. The sample includes eight returned loans, two active loans on different books, and one never-borrowed book. All timestamps are UTC in January 2026, and loan periods for each book do not overlap.
+
+Seeding only occurs when all three application tables are empty. If any table already contains data, the command logs that seeding was skipped and leaves every record unchanged; running it again does not add duplicates.
+
+Try the insights with a time frame of `2026-01-01T00:00:00Z` to `2026-02-01T00:00:00Z`. Dune has three loans, Demo Reader One has four loans, and the first reader's returned Dune loan has a reading pace of 100 pages/day. Foundation is related to Dune through all three borrowers. The command logs the generated loan ID and reading-pace route; get book and borrower IDs from the API's list endpoints rather than assuming fixed IDs.
+
+## Later model changes
 
 ```powershell
 dotnet ef migrations add YourMigrationName --project .\LibraryApp.Service\LibraryApp.Service.csproj --startup-project .\LibraryApp.Service\LibraryApp.Service.csproj
@@ -97,7 +113,7 @@ dotnet run --project .\LibraryApp.Server\LibraryApp.Server.csproj --launch-profi
 
 Open **https://localhost:7294/swagger**. The OpenAPI document is at `/swagger/v1/swagger.json`. The service address is configured under `LibraryService:Address` in the API's settings.
 
-There is no automatic sample-data seeding. Use Swagger or the requests in `LibraryApp.Server\LibraryApp.Server.http` to create a book, create a borrower, borrow, return, and query insights. Replace the example IDs with those returned by the API.
+Use the optional seeder above for connected demo data, or use Swagger and the requests in `LibraryApp.Server\LibraryApp.Server.http` to create a book, create a borrower, borrow, return, and query insights. Replace the example IDs with those returned by the API.
 
 ## HTTP API
 
