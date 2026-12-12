@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="libraryapp.client/libraryapp.client.esproj">
+    <Build />
+    <Deploy />
+  </Project>
+  <Project Path="LibraryApp.Server/LibraryApp.Server.csproj" />
+  <Project Path="WarmUp/WarmUp/WarmUp.csproj" />
+</Solution>
