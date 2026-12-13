@@ -54,9 +54,9 @@ sqlcmd -S "<your-sql-server-instance>" -E -b -i .\LibraryApp.Service\Migrations\
 
 Application tables use explicit singular names: **Book**, **Borrower**, **Loan**. Plural DbSet property names do not affect table names. EF's standard `__EFMigrationsHistory` table tracks applied migrations. Foreign keys restrict deletion, checks enforce positive page counts and valid return times, and a filtered unique index prevents two active loans for the same book. Returning a loan also uses optimistic concurrency protection.
 
-## Seed demo data (optional)
+## Seed demo data (recommended)
 
-After creating the database and tables using either option above, run this command manually from the repository root:
+After creating the database and tables using either option above, we recommend seeding the demo data as the next setup step. Run this command manually from the repository root:
 
 ```powershell
 dotnet run --project .\LibraryApp.Service\LibraryApp.Service.csproj -- --seed
@@ -72,9 +72,19 @@ Try the insights with a time frame of `2026-11-01T00:00:00Z` to `2026-12-16T00:0
 
 ## Later model changes
 
+From the repository root, create a migration and generate its SQL script:
+
 ```powershell
 dotnet ef migrations add YourMigrationName --project .\LibraryApp.Service\LibraryApp.Service.csproj --startup-project .\LibraryApp.Service\LibraryApp.Service.csproj
 dotnet ef migrations script --idempotent --project .\LibraryApp.Service\LibraryApp.Service.csproj --startup-project .\LibraryApp.Service\LibraryApp.Service.csproj --output .\migration.sql
+```
+
+These commands do not update the database. To apply the migration manually, open `migration.sql` in SSMS, connect to your configured SQL Server instance, select the **LibraryApp** database, review the script, and execute the entire script.
+
+Alternatively, apply pending migrations directly instead of executing the SQL script:
+
+```powershell
+dotnet ef database update --project .\LibraryApp.Service\LibraryApp.Service.csproj --startup-project .\LibraryApp.Service\LibraryApp.Service.csproj
 ```
 
 A newly generated EF SQL script assumes the target database already exists; the supplied initial `LibraryApp.sql` adds the database-creation preamble.
@@ -119,7 +129,7 @@ dotnet run --project .\LibraryApp.Server\LibraryApp.Server.csproj --launch-profi
 
 Open **https://localhost:7294/swagger**. The OpenAPI document is at `/swagger/v1/swagger.json`. The service address is configured under `LibraryService:Address` in the API's settings.
 
-Use the optional seeder above for connected demo data, or use Swagger and the requests in `LibraryApp.Server\LibraryApp.Server.http` to create a book, create a borrower, borrow, return, and query insights. Replace the example IDs with those returned by the API.
+Use the seeded demo data above to query insights. You can also use Swagger and the requests in `LibraryApp.Server\LibraryApp.Server.http` to create a book, create a borrower, borrow, and return. Replace the example IDs with those returned by the API.
 
 ## HTTP API
 
