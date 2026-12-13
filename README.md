@@ -72,22 +72,17 @@ Try the insights with a time frame of `2026-11-01T00:00:00Z` to `2026-12-16T00:0
 
 ## Later model changes
 
-From the repository root, create a migration and generate its SQL script:
+From the repository root, create a migration for your model changes. Replace `YourMigrationName` with a descriptive name:
 
 ```powershell
 dotnet ef migrations add YourMigrationName --project .\LibraryApp.Service\LibraryApp.Service.csproj --startup-project .\LibraryApp.Service\LibraryApp.Service.csproj
-dotnet ef migrations script --idempotent --project .\LibraryApp.Service\LibraryApp.Service.csproj --startup-project .\LibraryApp.Service\LibraryApp.Service.csproj --output .\migration.sql
 ```
 
-These commands do not update the database. To apply the migration manually, open `migration.sql` in SSMS, connect to your configured SQL Server instance, select the **LibraryApp** database, review the script, and execute the entire script.
-
-Alternatively, apply pending migrations directly instead of executing the SQL script:
+Then apply the pending migrations to your configured database:
 
 ```powershell
 dotnet ef database update --project .\LibraryApp.Service\LibraryApp.Service.csproj --startup-project .\LibraryApp.Service\LibraryApp.Service.csproj
 ```
-
-A newly generated EF SQL script assumes the target database already exists; the supplied initial `LibraryApp.sql` adds the database-creation preamble.
 
 ## Run the servers
 
