@@ -44,16 +44,24 @@ The development proxy does not ship with the production build.
 
 ## Features
 
+The app opens on the Insights dashboard. Unknown URLs also redirect to Insights.
+
 - Books: list by default; add books from a modal, edit inline, or delete with
   confirmation. The list refreshes after successful changes.
 - Borrowers: list, add, edit, and delete; lists refresh after successful changes.
+- Books and borrowers default to newest first. Click a data-column heading to sort
+  ascending or descending; adding an entity resets the list to newest first.
 - Loans: choose an available book and borrower; keep the returned loan ID.
   Return a book by selecting it from the books with active loans.
-- Insights: most-borrowed books, top borrowers for a date/time range,
-  reading pace by loan ID, and related books by book ID. IDs are hidden in
-  tables; enter a known API book ID for related books. Loan IDs are still
-  shown after borrowing so books can be returned.
-- Dates entered in local time are sent as ISO 8601 UTC timestamps.
+- Insights dashboard: top borrowers in an inclusive local calendar-date range, fastest
+  readers ranked by average pages per day across returned loans, and a pie chart
+  showing borrowing shares among the ten most-borrowed books.
+  Both reader charts have a bottom dropdown for Top 5, Top 10 (default), or Top 20.
+  Most active borrowers uses two side-by-side icon buttons in its upper-right corner to switch between
+  vertical columns (default) and a line graph
+  connecting borrower counts in ranking order (not a time series).
+- Loan dates are sent as ISO 8601 UTC timestamps corresponding to local midnight.
+  The return date must be later than the borrowed date.
 - API validation and ProblemDetails errors are displayed in the relevant section.
 
 Page components live in `src/app/components`, with kebab-case file names.

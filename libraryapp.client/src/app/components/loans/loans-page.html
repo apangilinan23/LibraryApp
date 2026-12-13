@@ -1,6 +1,6 @@
 <h1>Loans</h1>
 
-<p class="muted">Dates use your local time and are sent to the API as ISO 8601 UTC timestamps.</p>
+<p class="muted">Dates are sent as ISO 8601 timestamps at the start of the selected day in your local time.</p>
 <p class="muted" *ngIf="loading" role="status">Loading books, borrowers, and loans…</p>
 <p class="alert alert-error" role="alert" *ngIf="loadError">{{ loadError }}</p>
 <button type="button" class="btn btn-secondary" (click)="loadOptions()" [disabled]="loading || borrowing || returning">
@@ -52,10 +52,10 @@
         </div>
 
         <div class="field">
-          <label for="borrow-date">Borrowed at</label>
+          <label for="borrow-date">Borrowed date</label>
           <input
             id="borrow-date"
-            type="datetime-local"
+            type="date"
             formControlName="borrowedAt"
             [attr.aria-invalid]="isBorrowInvalid('borrowedAt')"
             aria-describedby="borrow-date-error"
@@ -102,10 +102,10 @@
         </div>
 
         <div class="field">
-          <label for="return-date">Returned at</label>
+          <label for="return-date">Return date</label>
           <input
             id="return-date"
-            type="datetime-local"
+            type="date"
             formControlName="returnedAt"
             [attr.aria-invalid]="isReturnInvalid('returnedAt') || returnForm.hasError('returnNotAfterBorrowedAt')"
             aria-describedby="return-date-error return-date-order-error"
@@ -116,7 +116,7 @@
             class="field-error"
             *ngIf="returnForm.hasError('returnNotAfterBorrowedAt') && (returnForm.controls.returnedAt.touched || returnForm.controls.bookId.touched)"
           >
-            Return time must be later than the book’s borrowed time.
+            Return date must be later than the book’s borrowed date.
           </p>
         </div>
       </div>

@@ -33,7 +33,12 @@
     <table>
       <thead>
         <tr>
-          <th scope="col">Name</th>
+          <th scope="col" [attr.aria-sort]="sortDirection ?? 'none'">
+            <button type="button" class="table-sort" (click)="sortByName()" title="Sort by name">
+              Name
+              <span aria-hidden="true">{{ sortDirection ? (sortDirection === 'ascending' ? '▲' : '▼') : '↕' }}</span>
+            </button>
+          </th>
           <th scope="col" class="actions-heading">Actions</th>
         </tr>
       </thead>

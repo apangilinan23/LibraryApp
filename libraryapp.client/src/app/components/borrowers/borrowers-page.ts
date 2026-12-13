@@ -18,6 +18,7 @@ export class BorrowersPage implements OnInit {
   @ViewChild('addBorrowerDialog', { static: true }) private addBorrowerDialog!: ElementRef<HTMLDialogElement>;
 
   borrowers: Borrower[] = [];
+  sortDirection: 'ascending' | 'descending' | null = null;
   loading = false;
   loadError = '';
 
@@ -42,13 +43,27 @@ export class BorrowersPage implements OnInit {
     this.loadError = '';
     this.api.getBorrowers().subscribe({
       next: (borrowers) => {
-        this.borrowers = borrowers;
+        this.borrowers = this.sortBorrowers(borrowers);
         this.loading = false;
       },
       error: (err) => {
         this.loadError = extractApiError(err);
         this.loading = false;
       },
+    });
+  }
+
+  sortByName(): void {
+    this.sortDirection = this.sortDirection === 'ascending' ? 'descending' : 'ascending';
+    this.borrowers = this.sortBorrowers(this.borrowers);
+  }
+
+  private sortBorrowers(borrowers: Borrower[]): Borrower[] {
+    const direction = this.sortDirection === 'ascending' ? 1 : -1;
+    return [...borrowers].sort((left, right) => {
+      if (this.sortDirection === null) return right.id - left.id;
+      return left.name.localeCompare(right.name, undefined, { sensitivity: 'base', numeric: true }) * direction
+        || right.id - left.id;
     });
   }
 
@@ -83,6 +98,7 @@ export class BorrowersPage implements OnInit {
     this.closeAddModal();
     this.listSuccess = `Added borrower "${borrower.name}".`;
     this.listError = '';
+    this.sortDirection = null;
     this.loadBorrowers();
   }
 

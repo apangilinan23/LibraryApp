@@ -9,5 +9,5 @@ export function toDateTimeLocalValue(date: Date): string {
 
 /** Converts an <input type="datetime-local"> or <input type="date"> value to an ISO 8601 UTC timestamp. */
 export function toIsoTimestamp(value: string): string {
-  return new Date(value).toISOString();
+  return new Date(value.length === 10 ? `${value}T00:00:00` : value).toISOString();
 }

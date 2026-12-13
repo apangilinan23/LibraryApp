@@ -39,12 +39,12 @@ export class LoansPage implements OnInit {
   readonly borrowForm = this.fb.group({
     bookId: [null as number | null, [Validators.required, positiveInteger]],
     borrowerId: [null as number | null, [Validators.required, positiveInteger]],
-    borrowedAt: [toDateTimeLocalValue(new Date()), [Validators.required, validTimestamp]],
+    borrowedAt: [toDateTimeLocalValue(new Date()).slice(0, 10), [Validators.required, validTimestamp]],
   });
 
   readonly returnForm = this.fb.group({
     bookId: [null as number | null, [Validators.required, positiveInteger]],
-    returnedAt: [toDateTimeLocalValue(new Date()), [Validators.required, validTimestamp]],
+    returnedAt: [toDateTimeLocalValue(new Date()).slice(0, 10), [Validators.required, validTimestamp]],
   }, {
     validators: (group: AbstractControl) => this.validateReturnDate(group),
   });
@@ -65,6 +65,7 @@ export class LoansPage implements OnInit {
         this.books = books;
         this.borrowers = borrowers;
         this.loans = loans;
+        this.returnForm.updateValueAndValidity();
         this.loading = false;
       },
       error: (err) => {
@@ -97,7 +98,7 @@ export class LoansPage implements OnInit {
           this.borrowForm.reset({
             bookId: null,
             borrowerId: null,
-            borrowedAt: toDateTimeLocalValue(new Date()),
+            borrowedAt: toDateTimeLocalValue(new Date()).slice(0, 10),
           });
           this.loadOptions();
         },
@@ -135,7 +136,7 @@ export class LoansPage implements OnInit {
           this.returning = false;
           this.returnForm.reset({
             bookId: null,
-            returnedAt: toDateTimeLocalValue(new Date()),
+            returnedAt: toDateTimeLocalValue(new Date()).slice(0, 10),
           });
           this.loadOptions();
         },
@@ -186,7 +187,7 @@ export class LoansPage implements OnInit {
     if (!loan) return null;
 
     const borrowedTime = Date.parse(loan.borrowedAt);
-    const returnedTime = Date.parse(returnedAt);
+    const returnedTime = Date.parse(returnedAt.length === 10 ? `${returnedAt}T00:00:00` : returnedAt);
     if (!Number.isFinite(borrowedTime) || !Number.isFinite(returnedTime)) return null;
 
     return returnedTime > borrowedTime ? null : { returnNotAfterBorrowedAt: true };

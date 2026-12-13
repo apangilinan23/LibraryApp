@@ -6,6 +6,8 @@ import { nonBlank, positiveInteger } from '../../form-validators';
 import { LibraryApiService } from '../../library-api.service';
 import { Book } from '../../models';
 
+type BookSortColumn = 'title' | 'author' | 'pageCount' | 'isAvailable';
+
 @Component({
   selector: 'app-books-page',
   templateUrl: './books-page.html',
@@ -18,6 +20,14 @@ export class BooksPage implements OnInit {
   @ViewChild('addBookDialog', { static: true }) private addBookDialog!: ElementRef<HTMLDialogElement>;
 
   books: Book[] = [];
+  readonly columns: { key: BookSortColumn; label: string; numeric?: boolean }[] = [
+    { key: 'title', label: 'Title' },
+    { key: 'author', label: 'Author' },
+    { key: 'pageCount', label: 'Pages', numeric: true },
+    { key: 'isAvailable', label: 'Availability' },
+  ];
+  sortColumn: BookSortColumn | null = null;
+  sortDirection: 'ascending' | 'descending' = 'ascending';
   loading = false;
   loadError = '';
 
@@ -44,13 +54,37 @@ export class BooksPage implements OnInit {
     this.loadError = '';
     this.api.getBooks().subscribe({
       next: (books) => {
-        this.books = books;
+        this.books = this.sortBooks(books);
         this.loading = false;
       },
       error: (err) => {
         this.loadError = extractApiError(err);
         this.loading = false;
       },
+    });
+  }
+
+  sortBy(column: BookSortColumn): void {
+    this.sortDirection = this.sortColumn === column && this.sortDirection === 'ascending'
+      ? 'descending' : 'ascending';
+    this.sortColumn = column;
+    this.books = this.sortBooks(this.books);
+  }
+
+  private sortBooks(books: Book[]): Book[] {
+    const column = this.sortColumn;
+    const direction = this.sortDirection === 'ascending' ? 1 : -1;
+    return [...books].sort((left, right) => {
+      if (column === null) return right.id - left.id;
+      let comparison: number;
+      if (column === 'pageCount') {
+        comparison = left.pageCount - right.pageCount;
+      } else if (column === 'isAvailable') {
+        comparison = Number(right.isAvailable) - Number(left.isAvailable);
+      } else {
+        comparison = left[column].localeCompare(right[column], undefined, { sensitivity: 'base', numeric: true });
+      }
+      return comparison * direction || right.id - left.id;
     });
   }
 
@@ -79,6 +113,8 @@ export class BooksPage implements OnInit {
     this.closeAddModal();
     this.listSuccess = `Added "${book.title}" by ${book.author}.`;
     this.listError = '';
+    this.sortColumn = null;
+    this.sortDirection = 'ascending';
     this.loadBooks();
   }
 

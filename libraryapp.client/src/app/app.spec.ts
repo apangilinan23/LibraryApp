@@ -39,7 +39,7 @@ describe('Library client', () => {
     fixture.detectChanges();
     const element: HTMLElement = fixture.nativeElement;
     expect(Array.from(element.querySelectorAll('nav a')).map((a) => a.textContent))
-      .toEqual(['Books', 'Borrowers', 'Loans', 'Insights']);
+      .toEqual(['Insights', 'Books', 'Borrowers', 'Loans']);
   });
 
   it('shows loading and empty books states using the API', () => {
@@ -84,7 +84,12 @@ describe('Library client', () => {
   it('opens the add-book modal and refreshes books after adding', () => {
     const fixture = TestBed.createComponent(BooksPage);
     fixture.detectChanges();
-    http.expectOne('/api/books').flush([]);
+    const olderBooks = [
+      { id: 1, title: 'Animal Farm', author: 'George Orwell', pageCount: 112, isAvailable: true },
+      { id: 2, title: 'Foundation', author: 'Isaac Asimov', pageCount: 240, isAvailable: true },
+    ];
+    http.expectOne('/api/books').flush(olderBooks);
+    fixture.componentInstance.sortBy('title');
     fixture.componentInstance.openAddModal();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('dialog').open).toBeTrue();
@@ -92,13 +97,16 @@ describe('Library client', () => {
     component.form.setValue({ title: 'Dune', author: 'Frank Herbert', pageCount: 300 });
     component.addBook();
     http.expectOne('/api/books').flush({
-      id: 1, title: 'Dune', author: 'Frank Herbert', pageCount: 300, isAvailable: true,
+      id: 3, title: 'Dune', author: 'Frank Herbert', pageCount: 300, isAvailable: true,
     });
     http.expectOne('/api/books').flush([
-      { id: 1, title: 'Dune', author: 'Frank Herbert', pageCount: 300, isAvailable: true },
+      ...olderBooks,
+      { id: 3, title: 'Dune', author: 'Frank Herbert', pageCount: 300, isAvailable: true },
     ]);
     fixture.detectChanges();
-    expect(fixture.componentInstance.books.length).toBe(1);
+    expect(fixture.componentInstance.books.map((book) => book.id)).toEqual([3, 2, 1]);
+    expect(fixture.componentInstance.sortColumn).toBeNull();
+    expect(fixture.nativeElement.querySelector('tbody tr td').textContent).toBe('Dune');
     expect(fixture.nativeElement.querySelector('dialog').open).toBeFalse();
   });
 
@@ -118,18 +126,85 @@ describe('Library client', () => {
   it('opens the add-borrower modal and refreshes after a successful add', () => {
     const fixture = TestBed.createComponent(BorrowersPage);
     fixture.detectChanges();
-    http.expectOne('/api/borrowers').flush([]);
+    const olderBorrowers = [{ id: 1, name: 'Aaron' }, { id: 2, name: 'Bob' }];
+    http.expectOne('/api/borrowers').flush(olderBorrowers);
+    fixture.componentInstance.sortByName();
     fixture.componentInstance.openAddModal();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('dialog').open).toBeTrue();
     const component = fixture.debugElement.query(By.directive(AddBorrowerComponent)).componentInstance as AddBorrowerComponent;
     component.form.setValue({ name: 'Alice' });
     component.addBorrower();
-    http.expectOne('/api/borrowers').flush({ id: 1, name: 'Alice' });
-    http.expectOne('/api/borrowers').flush([{ id: 1, name: 'Alice' }]);
+    http.expectOne('/api/borrowers').flush({ id: 3, name: 'Alice' });
+    http.expectOne('/api/borrowers').flush([...olderBorrowers, { id: 3, name: 'Alice' }]);
     fixture.detectChanges();
-    expect(fixture.componentInstance.borrowers).toEqual([{ id: 1, name: 'Alice' }]);
+    expect(fixture.componentInstance.borrowers.map((borrower) => borrower.id)).toEqual([3, 2, 1]);
+    expect(fixture.componentInstance.sortDirection).toBeNull();
+    expect(fixture.nativeElement.querySelector('tbody tr td').textContent).toBe('Alice');
     expect(fixture.nativeElement.querySelector('dialog').open).toBeFalse();
+  });
+
+  it('sorts book columns in both directions and keeps the sort after a refresh', () => {
+    const fixture = TestBed.createComponent(BooksPage);
+    fixture.detectChanges();
+    const books = [
+      { id: 1, title: 'Charlie', author: 'Zoe', pageCount: 100, isAvailable: false },
+      { id: 2, title: 'alpha', author: 'Ben', pageCount: 2, isAvailable: true },
+      { id: 3, title: 'Bravo', author: 'Amy', pageCount: 10, isAvailable: true },
+    ];
+    http.expectOne('/api/books').flush(books);
+    const page = fixture.componentInstance;
+    expect(page.books.map((book) => book.id)).toEqual([3, 2, 1]);
+    fixture.detectChanges();
+    const element: HTMLElement = fixture.nativeElement;
+    const title = element.querySelector<HTMLButtonElement>('thead button[title="Sort by Title"]')!;
+    title.click();
+    fixture.detectChanges();
+    expect(page.books.map((book) => book.id)).toEqual([2, 3, 1]);
+    expect(title.closest('th')?.getAttribute('aria-sort')).toBe('ascending');
+    title.click();
+    fixture.detectChanges();
+    expect(page.books.map((book) => book.id)).toEqual([1, 3, 2]);
+    expect(title.closest('th')?.getAttribute('aria-sort')).toBe('descending');
+    page.sortBy('author');
+    expect(page.books.map((book) => book.id)).toEqual([3, 2, 1]);
+    page.sortBy('author');
+    expect(page.books.map((book) => book.id)).toEqual([1, 2, 3]);
+    page.sortBy('pageCount');
+    expect(page.books.map((book) => book.pageCount)).toEqual([2, 10, 100]);
+    page.sortBy('pageCount');
+    expect(page.books.map((book) => book.pageCount)).toEqual([100, 10, 2]);
+    page.loadBooks();
+    http.expectOne('/api/books').flush(books);
+    expect(page.books.map((book) => book.pageCount)).toEqual([100, 10, 2]);
+    page.sortBy('isAvailable');
+    expect(page.books.map((book) => book.id)).toEqual([3, 2, 1]);
+    page.sortBy('isAvailable');
+    expect(page.books.map((book) => book.id)).toEqual([1, 3, 2]);
+    expect(books.map((book) => book.id)).toEqual([1, 2, 3]);
+  });
+
+  it('sorts borrowers by name in both directions and keeps the sort after a refresh', () => {
+    const fixture = TestBed.createComponent(BorrowersPage);
+    fixture.detectChanges();
+    const borrowers = [{ id: 1, name: 'Charlie' }, { id: 2, name: 'alice' }, { id: 3, name: 'Bob' }];
+    http.expectOne('/api/borrowers').flush(borrowers);
+    expect(fixture.componentInstance.borrowers.map((borrower) => borrower.id)).toEqual([3, 2, 1]);
+    fixture.detectChanges();
+    const element: HTMLElement = fixture.nativeElement;
+    const name = element.querySelector<HTMLButtonElement>('thead button')!;
+    name.click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.borrowers.map((borrower) => borrower.id)).toEqual([2, 3, 1]);
+    expect(name.closest('th')?.getAttribute('aria-sort')).toBe('ascending');
+    name.click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.borrowers.map((borrower) => borrower.id)).toEqual([1, 3, 2]);
+    expect(name.closest('th')?.getAttribute('aria-sort')).toBe('descending');
+    fixture.componentInstance.loadBorrowers();
+    http.expectOne('/api/borrowers').flush(borrowers);
+    expect(fixture.componentInstance.borrowers.map((borrower) => borrower.id)).toEqual([1, 3, 2]);
+    expect(borrowers.map((borrower) => borrower.id)).toEqual([1, 2, 3]);
   });
 
   it('updates a book with validated fields and refreshes the table', () => {
@@ -217,14 +292,14 @@ describe('Library client', () => {
 
   it('borrows with an ISO timestamp, displays the ID, and refreshes availability', () => {
     const page = TestBed.createComponent(LoansPage).componentInstance;
-    page.borrowForm.setValue({ bookId: 1, borrowerId: 2, borrowedAt: '2026-01-01T10:30' });
+    page.borrowForm.setValue({ bookId: 1, borrowerId: 2, borrowedAt: '2026-01-01' });
     page.borrow();
     const request = http.expectOne('/api/loans');
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual({
       bookId: 1,
       borrowerId: 2,
-      borrowedAt: new Date(2026, 0, 1, 10, 30).toISOString(),
+      borrowedAt: new Date(2026, 0, 1).toISOString(),
     });
     request.flush({
       id: 11, bookId: 1, borrowerId: 2,
@@ -242,11 +317,11 @@ describe('Library client', () => {
     page.loans = [{
       id: 11, bookId: 1, borrowerId: 2, borrowedAt: '2026-01-01T10:30', returnedAt: null,
     }];
-    page.returnForm.setValue({ bookId: 1, returnedAt: '2026-01-04T10:30' });
+    page.returnForm.setValue({ bookId: 1, returnedAt: '2026-01-04' });
     page.returnLoan();
     const request = http.expectOne('/api/loans/11/return');
     expect(request.request.method).toBe('PUT');
-    expect(request.request.body).toEqual({ returnedAt: new Date(2026, 0, 4, 10, 30).toISOString() });
+    expect(request.request.body).toEqual({ returnedAt: new Date(2026, 0, 4).toISOString() });
     request.flush({ id: 11, bookId: 1, borrowerId: 2, borrowedAt: '', returnedAt: '2026-01-04T00:00:00Z' });
     http.expectOne('/api/books').flush([]);
     http.expectOne('/api/borrowers').flush([]);
@@ -254,7 +329,7 @@ describe('Library client', () => {
     expect(page.returnedLoan?.id).toBe(11);
   });
 
-  it('requires the return timestamp to be later than the active loan borrowed timestamp', () => {
+  it('requires the return date to be later than the active loan borrowed date', () => {
     const page = TestBed.createComponent(LoansPage).componentInstance;
     page.books = [{ id: 1, title: 'Dune', author: 'Frank Herbert', pageCount: 300, isAvailable: false }];
     const borrowedAt = new Date(2026, 0, 4, 10, 30).toISOString();
@@ -266,14 +341,14 @@ describe('Library client', () => {
       returnedAt: null,
     }];
 
-    page.returnForm.setValue({ bookId: 1, returnedAt: '2026-01-04T10:31' });
+    page.returnForm.setValue({ bookId: 1, returnedAt: '2026-01-05' });
     expect(page.returnForm.valid).toBeTrue();
-    page.returnForm.controls.returnedAt.setValue('2026-01-04T10:30');
+    page.returnForm.controls.returnedAt.setValue('2026-01-04');
     expect(page.returnForm.hasError('returnNotAfterBorrowedAt')).toBeTrue();
     page.returnLoan();
     expect(page.returnForm.controls.returnedAt.touched).toBeTrue();
     http.expectNone('/api/loans/11/return');
-    page.returnForm.controls.returnedAt.setValue('2026-01-04T10:29');
+    page.returnForm.controls.returnedAt.setValue('2026-01-03');
     expect(page.returnForm.hasError('returnNotAfterBorrowedAt')).toBeTrue();
     http.expectNone('/api/loans/11/return');
   });
@@ -381,44 +456,152 @@ describe('Library client', () => {
     }
   });
 
-  it('validates the insight range and sends ISO timestamps and limits', () => {
+  it('validates the dashboard date range and loads top borrowers for that time', () => {
     const page = TestBed.createComponent(InsightsPage).componentInstance;
-    page.topBorrowersForm.setValue({ from: '2026-01-04T00:00', to: '2026-01-01T00:00', limit: 10 });
+    page.topBorrowersForm.setValue({ from: '2026-01-04', to: '2026-01-01' });
     page.loadTopBorrowers();
     expect(page.topBorrowersForm.hasError('dateRange')).toBeTrue();
     http.expectNone((request) => request.url.includes('top-borrowers'));
-    page.topBorrowersForm.setValue({ from: '2026-01-01T00:00', to: '2026-01-04T23:59', limit: 3 });
+    page.topBorrowersForm.setValue({ from: '2026-01-01', to: '2026-01-04' });
     page.loadTopBorrowers();
     const request = http.expectOne((req) => req.url === '/api/insights/top-borrowers');
     expect(request.request.params.get('from')).toBe(new Date(2026, 0, 1).toISOString());
-    expect(request.request.params.get('to')).toBe(new Date(2026, 0, 4, 23, 59).toISOString());
-    expect(request.request.params.get('limit')).toBe('3');
-    request.flush([]);
+    expect(request.request.params.get('to')).toBe(new Date(2026, 0, 5).toISOString());
+    expect(request.request.params.get('limit')).toBe('10');
+    request.flush([{ borrowerId: 2, name: 'Alice', borrowCount: 3 }]);
     expect(page.topBorrowersLoaded).toBeTrue();
     expect(page.topBorrowersLoading).toBeFalse();
+    expect(page.topBorrowers[0].name).toBe('Alice');
   });
 
-  it('shows ProblemDetails for unknown loan IDs and clears stale results', () => {
+  it('switches borrower charts without reloading and plots counts including a single or zero result', () => {
     const page = TestBed.createComponent(InsightsPage).componentInstance;
-    page.readingPaceForm.setValue({ loanId: 9999 });
-    page.loadReadingPace();
-    http.expectOne('/api/insights/loans/9999/reading-pace').flush(
-      { detail: 'Loan was not found.' }, { status: 404, statusText: 'Not Found' },
-    );
-    expect(page.readingPaceError).toBe('Loan was not found.');
-    expect(page.readingPace).toBeNull();
-    expect(page.readingPaceLoading).toBeFalse();
+    page.topBorrowers = [
+      { borrowerId: 1, name: 'Alice', borrowCount: 10 },
+      { borrowerId: 2, name: 'Bob', borrowCount: 5 },
+      { borrowerId: 3, name: 'Carol', borrowCount: 0 },
+    ];
+    expect(page.topBorrowersChartType.value).toBe('column');
+    expect(page.borrowerColumnHeight(5)).toBe(50);
+    page.topBorrowersChartType.setValue('line');
+    expect(page.borrowerLinePoints.map((point) => point.y)).toEqual([5, 72.5, 140]);
+    expect(page.borrowerLinePoints[0].x).toBeCloseTo(1000 / 6);
+    expect(page.borrowerLinePoints[2].x).toBeCloseTo(5000 / 6);
+    expect(page.borrowerLinePolyline.split(' ').length).toBe(3);
+    page.topBorrowers = [{ borrowerId: 3, name: 'Carol', borrowCount: 0 }];
+    expect(page.borrowerLinePoints).toEqual([{ x: 500, y: 140 }]);
+    page.topBorrowers = [];
+    expect(page.borrowerLinePolyline).toBe('');
+    http.expectNone((request) => request.url.includes('top-borrowers'));
   });
 
-  it('loads ranking and related books using only supported endpoints', () => {
+  it('switches borrower chart types with accessible icon buttons', () => {
+    const fixture = TestBed.createComponent(InsightsPage);
+    spyOn(fixture.componentInstance, 'ngOnInit');
+    fixture.componentInstance.topBorrowers = [{ borrowerId: 1, name: 'Alice', borrowCount: 3 }];
+    fixture.detectChanges();
+    const element: HTMLElement = fixture.nativeElement;
+    const columns = element.querySelector<HTMLButtonElement>('button[aria-label="Vertical columns"]')!;
+    const line = element.querySelector<HTMLButtonElement>('button[aria-label="Line graph"]')!;
+    expect(columns.getAttribute('aria-pressed')).toBe('true');
+    expect(element.querySelector('.borrower-chart .chart-bar')).not.toBeNull();
+    line.click();
+    fixture.detectChanges();
+    expect(line.getAttribute('aria-pressed')).toBe('true');
+    expect(columns.getAttribute('aria-pressed')).toBe('false');
+    expect(element.querySelector('.borrower-line-chart')).not.toBeNull();
+    expect(element.querySelector('.borrower-chart .chart-bar')).toBeNull();
+    columns.click();
+    fixture.detectChanges();
+    expect(element.querySelector('.borrower-line-chart')).toBeNull();
+    expect(element.querySelector('.borrower-chart .chart-bar')).not.toBeNull();
+  });
+
+  it('ranks fastest readers using average pages per day from returned loans only', () => {
     const page = TestBed.createComponent(InsightsPage).componentInstance;
-    page.loadMostBorrowed();
-    const ranking = http.expectOne('/api/insights/most-borrowed-books?limit=10');
-    ranking.flush([{ bookId: 1, title: 'Dune', borrowCount: 3 }]);
-    page.relatedForm.setValue({ bookId: 1, limit: 5 });
-    page.loadRelatedBooks();
-    http.expectOne('/api/insights/books/1/related?limit=5').flush([]);
-    expect(page.mostBorrowed[0].borrowCount).toBe(3);
-    expect(page.relatedLoaded).toBeTrue();
+    page.loadFastestReaders();
+    http.expectOne('/api/loans').flush([
+      { id: 11, bookId: 1, borrowerId: 1, borrowedAt: '', returnedAt: '2026-01-02T00:00:00Z' },
+      { id: 12, bookId: 2, borrowerId: 1, borrowedAt: '', returnedAt: '2026-01-03T00:00:00Z' },
+      { id: 13, bookId: 3, borrowerId: 2, borrowedAt: '', returnedAt: '2026-01-04T00:00:00Z' },
+      { id: 14, bookId: 4, borrowerId: 2, borrowedAt: '', returnedAt: null },
+    ]);
+    http.expectOne('/api/borrowers').flush([
+      { id: 1, name: 'Alice' },
+      { id: 2, name: 'Bob' },
+    ]);
+    http.expectOne('/api/insights/loans/11/reading-pace').flush({
+      loanId: 11, borrowerId: 1, bookId: 1, days: 2, pagesPerDay: 50,
+    });
+    http.expectOne('/api/insights/loans/12/reading-pace').flush({
+      loanId: 12, borrowerId: 1, bookId: 2, days: 1, pagesPerDay: 100,
+    });
+    http.expectOne('/api/insights/loans/13/reading-pace').flush({
+      loanId: 13, borrowerId: 2, bookId: 3, days: 1, pagesPerDay: 80,
+    });
+    http.expectNone('/api/insights/loans/14/reading-pace');
+    expect(page.fastestReaders.map((reader) => reader.name)).toEqual(['Bob', 'Alice']);
+    expect(page.fastestReaders[0].averagePagesPerDay).toBe(80);
+    expect(page.fastestReaders[1].averagePagesPerDay).toBe(75);
+    expect(page.fastestReaders[1].returnedLoanCount).toBe(2);
+    expect(page.fastestReadersLoaded).toBeTrue();
+  });
+
+  it('requests the selected borrower limit and restores selection after an API error', () => {
+    const page = TestBed.createComponent(InsightsPage).componentInstance;
+    page.topBorrowersLimit.setValue(5);
+    page.loadTopBorrowers();
+    expect(page.topBorrowersLimit.disabled).toBeTrue();
+    const request = http.expectOne((req) => req.url === '/api/insights/top-borrowers');
+    expect(request.request.params.get('limit')).toBe('5');
+    request.flush({ detail: 'Activity unavailable.' }, { status: 500, statusText: 'Server Error' });
+    expect(page.topBorrowersError).toContain('Activity unavailable.');
+    expect(page.topBorrowersLimit.enabled).toBeTrue();
+    page.topBorrowersLimit.setValue(20);
+    page.loadTopBorrowers();
+    const retry = http.expectOne((req) => req.url === '/api/insights/top-borrowers');
+    expect(retry.request.params.get('limit')).toBe('20');
+    retry.flush([]);
+    expect(page.topBorrowersLoaded).toBeTrue();
+    expect(page.topBorrowersLimit.enabled).toBeTrue();
+  });
+
+  it('changes the fastest reader limit without discarding rankings or refetching', () => {
+    const page = TestBed.createComponent(InsightsPage).componentInstance;
+    page.loadFastestReaders();
+    const borrowers = Array.from({ length: 12 }, (_, index) => ({
+      id: index + 1,
+      name: `Reader ${index + 1}`,
+    }));
+    http.expectOne('/api/loans').flush(borrowers.map((borrower) => ({
+      id: borrower.id, bookId: 1, borrowerId: borrower.id,
+      borrowedAt: '2026-01-01T00:00:00Z', returnedAt: '2026-01-02T00:00:00Z',
+    })));
+    http.expectOne('/api/borrowers').flush(borrowers);
+    for (const borrower of borrowers) {
+      http.expectOne(`/api/insights/loans/${borrower.id}/reading-pace`).flush({
+        loanId: borrower.id, borrowerId: borrower.id, bookId: 1,
+        days: 1, pagesPerDay: borrower.id,
+      });
+    }
+    expect(page.visibleFastestReaders.length).toBe(10);
+    page.fastestReadersLimit.setValue(5);
+    expect(page.visibleFastestReaders.map((reader) => reader.borrowerId)).toEqual([12, 11, 10, 9, 8]);
+    page.fastestReadersLimit.setValue(20);
+    expect(page.visibleFastestReaders.length).toBe(12);
+    http.expectNone('/api/loans');
+    http.expectNone('/api/borrowers');
+  });
+
+  it('shows borrowing patterns as a pie based on the most-borrowed-books endpoint', () => {
+    const page = TestBed.createComponent(InsightsPage).componentInstance;
+    page.loadBorrowingPatterns();
+    http.expectOne('/api/insights/most-borrowed-books?limit=10').flush([
+      { bookId: 1, title: 'Dune', borrowCount: 3 },
+      { bookId: 2, title: 'Foundation', borrowCount: 1 },
+    ]);
+    expect(page.borrowingPatternsLoaded).toBeTrue();
+    expect(page.patternPercentage(3)).toBe(75);
+    expect(page.borrowingPatternsGradient).toContain('#234d3e 0% 75%');
   });
 });

@@ -64,11 +64,11 @@ dotnet run --project .\LibraryApp.Service\LibraryApp.Service.csproj -- --seed
 
 The command uses your configured SQL Server connection, seeds the data, and exits without starting the gRPC server. It does not create the database or apply migrations. Normal server startup does not seed data.
 
-The seeder inserts **5 books**, **3 demo borrowers**, and **10 loans** in a single transaction. Loans reference the inserted books and borrowers through EF navigation properties, so foreign keys use the database-generated IDs. The sample includes eight returned loans, two active loans on different books, and one never-borrowed book. All timestamps are UTC in January 2026, and loan periods for each book do not overlap.
+The seeder inserts **50 books**, **30 demo borrowers**, and **20 loans** in a single transaction. Loans reference the inserted books and borrowers through EF navigation properties, so foreign keys use the database-generated IDs. The sample includes 14 returned loans, six active loans on different books, and 36 never-borrowed books. Loan timestamps are fixed, varied UTC dates from November 1 through December 15, 2026, and loan periods for each book do not overlap. Some sample dates may be in the future.
 
 Seeding only occurs when all three application tables are empty. If any table already contains data, the command logs that seeding was skipped and leaves every record unchanged; running it again does not add duplicates.
 
-Try the insights with a time frame of `2026-01-01T00:00:00Z` to `2026-02-01T00:00:00Z`. Dune has three loans, Demo Reader One has four loans, and the first reader's returned Dune loan has a reading pace of 100 pages/day. Foundation is related to Dune through all three borrowers. The command logs the generated loan ID and reading-pace route; get book and borrower IDs from the API's list endpoints rather than assuming fixed IDs.
+Try the insights with a time frame of `2026-11-01T00:00:00Z` to `2026-12-16T00:00:00Z`. Dune has three loans, Demo Reader One has four loans, and the first reader's returned Dune loan has a reading pace of 100 pages/day. Foundation is related to Dune through all three borrowers. The command logs the generated loan ID and reading-pace route; get book and borrower IDs from the API's list endpoints rather than assuming fixed IDs.
 
 ## Later model changes
 
@@ -133,7 +133,7 @@ Use the optional seeder above for connected demo data, or use Swagger and the re
 | GET / DELETE | `/api/loans/{id}` | Retrieve / delete a loan |
 | PUT | `/api/loans/{id}/return` | Return a loan |
 | GET | `/api/insights/most-borrowed-books?limit=10` | Rank books by total loans |
-| GET | `/api/insights/top-borrowers?from=2026-01-01T00:00:00Z&to=2026-02-01T00:00:00Z&limit=10` | Rank borrowers within a time frame |
+| GET | `/api/insights/top-borrowers?from=2026-11-01T00:00:00Z&to=2026-12-16T00:00:00Z&limit=10` | Rank borrowers within a time frame |
 | GET | `/api/insights/loans/{id}/reading-pace` | Estimate pages/day for a returned loan |
 | GET | `/api/insights/books/{id}/related?limit=10` | Other books read by the same borrowers |
 

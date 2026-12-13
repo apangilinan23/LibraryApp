@@ -1,188 +1,202 @@
 <h1>Insights</h1>
+<p class="muted insights-intro">
+  A snapshot of borrowing activity and reading pace from your library.
+</p>
 
-<p class="muted">Date ranges use local time and are sent as ISO 8601 UTC timestamps.</p>
-<p class="muted" role="status" *ngIf="booksLoading">Loading book names…</p>
-<div class="alert alert-error" role="alert" *ngIf="booksError">
-  {{ booksError }}
-  <button type="button" class="btn btn-secondary" (click)="loadBooks()">Retry book names</button>
-</div>
-<div class="page-grid">
-  <section class="card" aria-labelledby="most-borrowed-heading">
-    <h2 id="most-borrowed-heading">Most-borrowed books</h2>
+<div class="insights-dashboard">
+  <section class="card insight-card active-borrowers-card" aria-labelledby="top-borrowers-heading">
+    <div class="insight-card-header">
+      <div>
+        <h2 id="top-borrowers-heading">Most active borrowers</h2>
+        <p class="muted">Top {{ topBorrowersLimit.value }} readers with the most loans in this period.</p>
+      </div>
+      <div class="chart-type-toggle" role="group" aria-label="Chart type">
+        <button
+          type="button"
+          class="icon-button"
+          aria-label="Vertical columns"
+          title="Vertical columns"
+          [attr.aria-pressed]="topBorrowersChartType.value === 'column'"
+          (click)="topBorrowersChartType.setValue('column')"
+        >
+          <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
+            <path d="M3 3v14h14M6 14V9h2v5H6Zm4 0V5h2v9h-2Zm4 0V7h2v7h-2Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          class="icon-button"
+          aria-label="Line graph"
+          title="Line graph"
+          [attr.aria-pressed]="topBorrowersChartType.value === 'line'"
+          (click)="topBorrowersChartType.setValue('line')"
+        >
+          <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
+            <path d="M3 3v14h14M5 13l4-5 4 2 4-6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+      </div>
+    </div>
 
-    <form
-      class="inline-form"
-      [formGroup]="mostBorrowedForm"
-      (ngSubmit)="loadMostBorrowed()"
-      novalidate
-    >
+    <form class="insight-filter" [formGroup]="topBorrowersForm" (ngSubmit)="loadTopBorrowers()" novalidate>
       <div class="field">
-        <label for="most-borrowed-limit">Limit</label>
-        <input id="most-borrowed-limit" type="number" min="1" formControlName="limit" />
+        <label for="top-borrowers-from">From</label>
+        <input id="top-borrowers-from" type="date" formControlName="from" />
       </div>
-      <button type="submit" class="btn" [disabled]="mostBorrowedLoading">Load</button>
-    </form>
-    <p class="field-error" *ngIf="mostBorrowedForm.controls.limit.invalid && mostBorrowedForm.controls.limit.touched">
-      Limit must be a positive whole number.
-    </p>
-
-    <p class="muted" *ngIf="mostBorrowedLoading" role="status">Loading…</p>
-    <p class="alert alert-error" role="alert" *ngIf="mostBorrowedError">{{ mostBorrowedError }}</p>
-    <p class="muted" *ngIf="mostBorrowedLoaded && !mostBorrowedLoading && mostBorrowed.length === 0">
-      No loans recorded yet.
-    </p>
-
-    <table *ngIf="!mostBorrowedLoading && mostBorrowed.length > 0">
-      <thead>
-        <tr>
-          <th scope="col">Title</th>
-          <th scope="col" class="num">Times borrowed</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let item of mostBorrowed">
-          <td>{{ item.title }}</td>
-          <td class="num">{{ item.borrowCount }}</td>
-        </tr>
-      </tbody>
-    </table>
-  </section>
-
-  <section class="card" aria-labelledby="top-borrowers-heading">
-    <h2 id="top-borrowers-heading">Top borrowers</h2>
-
-    <form [formGroup]="topBorrowersForm" (ngSubmit)="loadTopBorrowers()" novalidate>
-      <div class="inline-form">
-        <div class="field">
-          <label for="top-borrowers-from">From</label>
-          <input id="top-borrowers-from" type="datetime-local" formControlName="from" />
-        </div>
-        <div class="field">
-          <label for="top-borrowers-to">To</label>
-          <input id="top-borrowers-to" type="datetime-local" formControlName="to" />
-        </div>
-        <div class="field">
-          <label for="top-borrowers-limit">Limit</label>
-          <input id="top-borrowers-limit" type="number" min="1" formControlName="limit" />
-        </div>
-        <button type="submit" class="btn" [disabled]="topBorrowersLoading">Load</button>
-      </div>
-      <p
-        class="field-error"
-        *ngIf="topBorrowersForm.invalid && topBorrowersForm.touched && !topBorrowersForm.errors?.['dateRange']"
-      >
-        From date, to date and a limit of at least 1 are required.
-      </p>
-      <p class="field-error" *ngIf="topBorrowersForm.errors?.['dateRange']">
-        The from date must not be after the to date.
-      </p>
-    </form>
-
-    <p class="muted" *ngIf="topBorrowersLoading" role="status">Loading…</p>
-    <p class="alert alert-error" role="alert" *ngIf="topBorrowersError">{{ topBorrowersError }}</p>
-    <p class="muted" *ngIf="topBorrowersLoaded && !topBorrowersLoading && topBorrowers.length === 0">
-      No loans in this date range.
-    </p>
-
-    <table *ngIf="!topBorrowersLoading && topBorrowers.length > 0">
-      <thead>
-        <tr>
-          <th scope="col">Borrower</th>
-          <th scope="col" class="num">Books borrowed</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let item of topBorrowers">
-          <td>{{ item.name }}</td>
-          <td class="num">{{ item.borrowCount }}</td>
-        </tr>
-      </tbody>
-    </table>
-  </section>
-
-  <section class="card" aria-labelledby="reading-pace-heading">
-    <h2 id="reading-pace-heading">Reading pace</h2>
-    <p class="muted">Enter a loan ID to see how fast the book was read.</p>
-
-    <form class="inline-form" [formGroup]="readingPaceForm" (ngSubmit)="loadReadingPace()" novalidate>
       <div class="field">
-        <label for="reading-pace-loan-id">Loan ID</label>
-        <input
-          id="reading-pace-loan-id"
-          type="number"
-          min="1"
-          formControlName="loanId"
-          placeholder="e.g. 11"
-        />
+        <label for="top-borrowers-to">To</label>
+        <input id="top-borrowers-to" type="date" formControlName="to" />
       </div>
-      <button type="submit" class="btn" [disabled]="readingPaceLoading">Load</button>
+      <button type="submit" class="btn" [disabled]="topBorrowersLoading">
+        {{ topBorrowersLoading ? 'Loading…' : 'Apply' }}
+      </button>
     </form>
     <p
       class="field-error"
-      *ngIf="readingPaceForm.controls.loanId.invalid && readingPaceForm.controls.loanId.touched"
+      *ngIf="topBorrowersForm.invalid && topBorrowersForm.touched && !topBorrowersForm.errors?.['dateRange']"
     >
-      Loan ID must be a whole number between 1 and 2147483647.
+      Enter valid start and end dates.
+    </p>
+    <p class="field-error" *ngIf="topBorrowersForm.errors?.['dateRange']">
+      The start date must not be after the end date.
     </p>
 
-    <p class="muted" *ngIf="readingPaceLoading" role="status">Loading…</p>
-    <p class="alert alert-error" role="alert" *ngIf="readingPaceError">{{ readingPaceError }}</p>
+    <p class="muted" *ngIf="topBorrowersLoading" role="status">Loading borrower activity…</p>
+    <p class="alert alert-error" role="alert" *ngIf="topBorrowersError">{{ topBorrowersError }}</p>
+    <p class="empty-chart" *ngIf="topBorrowersLoaded && !topBorrowers.length">
+      No borrower activity in this time range.
+    </p>
 
-    <dl class="stats" *ngIf="readingPace">
-      <div>
-        <dt>Book</dt>
-        <dd>{{ bookTitle(readingPace.bookId) }}</dd>
+    <div
+      class="borrower-chart"
+      *ngIf="!topBorrowersLoading && topBorrowers.length"
+    >
+      <div class="borrower-chart-content" [style.min-width.px]="topBorrowers.length * 56">
+        <div class="column-chart" role="list" aria-label="Borrower loan counts in the selected date range">
+          <div class="chart-column" role="listitem" *ngFor="let borrower of topBorrowers">
+            <span class="chart-value">{{ borrower.borrowCount }}</span>
+            <div class="chart-plot">
+              <div
+                class="chart-bar"
+                *ngIf="topBorrowersChartType.value === 'column'"
+                [style.height.%]="borrowerColumnHeight(borrower.borrowCount)"
+                aria-hidden="true"
+              ></div>
+            </div>
+            <span class="chart-label" [title]="borrower.name">{{ borrower.name }}</span>
+          </div>
+        </div>
+        <svg
+          class="borrower-line-chart"
+          *ngIf="topBorrowersChartType.value === 'line'"
+          viewBox="0 0 1000 145"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <polyline [attr.points]="borrowerLinePolyline"></polyline>
+          <circle *ngFor="let point of borrowerLinePoints" [attr.cx]="point.x" [attr.cy]="point.y" r="4"></circle>
+        </svg>
       </div>
-      <div>
-        <dt>Days on loan</dt>
-        <dd>{{ readingPace.days }}</dd>
-      </div>
-      <div>
-        <dt>Pages per day</dt>
-        <dd>{{ readingPace.pagesPerDay }}</dd>
-      </div>
-    </dl>
+    </div>
+    <div class="insight-limit">
+      <label for="top-borrowers-limit">Readers shown</label>
+      <select id="top-borrowers-limit" [formControl]="topBorrowersLimit" (change)="loadTopBorrowers()">
+        <option *ngFor="let limit of readerLimits" [ngValue]="limit">Top {{ limit }}</option>
+      </select>
+    </div>
   </section>
 
-  <section class="card" aria-labelledby="related-books-heading">
-    <h2 id="related-books-heading">Related books</h2>
-    <p class="muted">Books often borrowed by the same readers.</p>
-
-    <form [formGroup]="relatedForm" (ngSubmit)="loadRelatedBooks()" novalidate>
-      <div class="inline-form">
-        <div class="field">
-          <label for="related-book">Book ID</label>
-          <input id="related-book" type="number" min="1" formControlName="bookId" />
-        </div>
-        <div class="field">
-          <label for="related-limit">Limit</label>
-          <input id="related-limit" type="number" min="1" formControlName="limit" />
-        </div>
-        <button type="submit" class="btn" [disabled]="relatedLoading">Load</button>
+  <section class="card insight-card" aria-labelledby="fastest-readers-heading">
+    <div class="insight-card-header">
+      <div>
+        <h2 id="fastest-readers-heading">Fastest readers</h2>
+        <p class="muted">Average pages per day across returned loans.</p>
       </div>
-      <p class="field-error" *ngIf="relatedForm.invalid && relatedForm.touched">
-        Enter a positive whole-number book ID and limit.
-      </p>
-    </form>
+      <button
+        type="button"
+        class="btn btn-secondary"
+        (click)="loadFastestReaders()"
+        [disabled]="fastestReadersLoading"
+      >
+        Refresh
+      </button>
+    </div>
 
-    <p class="muted" *ngIf="relatedLoading" role="status">Loading…</p>
-    <p class="alert alert-error" role="alert" *ngIf="relatedError">{{ relatedError }}</p>
-    <p class="muted" *ngIf="relatedLoaded && !relatedLoading && relatedBooks.length === 0">
-      No related books found.
+    <p class="muted" *ngIf="fastestReadersLoading" role="status">Calculating reading pace…</p>
+    <p class="alert alert-error" role="alert" *ngIf="fastestReadersError">{{ fastestReadersError }}</p>
+    <p class="empty-chart" *ngIf="fastestReadersLoaded && !fastestReaders.length">
+      No returned loans to calculate reading pace.
     </p>
 
-    <table *ngIf="!relatedLoading && relatedBooks.length > 0">
-      <thead>
-        <tr>
-          <th scope="col">Title</th>
-          <th scope="col" class="num">Borrowed together</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let item of relatedBooks">
-          <td>{{ item.title }}</td>
-          <td class="num">{{ item.borrowCount }}</td>
-        </tr>
-      </tbody>
-    </table>
+    <div
+      class="column-chart"
+      role="list"
+      aria-label="Borrowers ranked by average pages read per day"
+      *ngIf="!fastestReadersLoading && fastestReaders.length"
+    >
+      <div class="chart-column" role="listitem" *ngFor="let reader of visibleFastestReaders">
+        <span class="chart-value">{{ reader.averagePagesPerDay | number: '1.0-1' }}</span>
+        <div class="chart-plot">
+          <div
+            class="chart-bar chart-bar-alt"
+            [style.height.%]="readerColumnHeight(reader.averagePagesPerDay)"
+            aria-hidden="true"
+          ></div>
+        </div>
+        <span class="chart-label" [title]="reader.name">
+          {{ reader.name }}
+          <small>{{ reader.returnedLoanCount }} {{ reader.returnedLoanCount === 1 ? 'loan' : 'loans' }}</small>
+        </span>
+      </div>
+    </div>
+    <div class="insight-limit">
+      <label for="fastest-readers-limit">Readers shown</label>
+      <select id="fastest-readers-limit" [formControl]="fastestReadersLimit">
+        <option *ngFor="let limit of readerLimits" [ngValue]="limit">Top {{ limit }}</option>
+      </select>
+    </div>
+  </section>
+
+  <section class="card insight-card pattern-card" aria-labelledby="borrowing-patterns-heading">
+    <div class="insight-card-header">
+      <div>
+        <h2 id="borrowing-patterns-heading">Borrowing patterns</h2>
+        <p class="muted">Share of recorded loans among the top 10 books.</p>
+      </div>
+      <button
+        type="button"
+        class="btn btn-secondary"
+        (click)="loadBorrowingPatterns()"
+        [disabled]="borrowingPatternsLoading"
+      >
+        Refresh
+      </button>
+    </div>
+
+    <p class="muted" *ngIf="borrowingPatternsLoading" role="status">Loading borrowing patterns…</p>
+    <p class="alert alert-error" role="alert" *ngIf="borrowingPatternsError">
+      {{ borrowingPatternsError }}
+    </p>
+    <p class="empty-chart" *ngIf="borrowingPatternsLoaded && !borrowingPatterns.length">
+      No borrowing activity to show.
+    </p>
+
+    <div class="pie-layout" *ngIf="!borrowingPatternsLoading && borrowingPatterns.length">
+      <div
+        class="pie-chart"
+        role="img"
+        [style.background]="borrowingPatternsGradient"
+        [attr.aria-label]="'Borrowing distribution for ' + borrowingPatterns.length + ' top books'"
+      ></div>
+      <ul class="pie-legend" aria-label="Borrowing pattern values">
+        <li *ngFor="let item of borrowingPatterns; let i = index">
+          <span class="legend-swatch" [style.backgroundColor]="patternColor(i)" aria-hidden="true"></span>
+          <span class="legend-title" [title]="item.title">{{ item.title }}</span>
+          <span class="legend-value">
+            {{ item.borrowCount }} <span class="muted">({{ patternPercentage(item.borrowCount) | number: '1.0-1' }}%)</span>
+          </span>
+        </li>
+      </ul>
+    </div>
   </section>
 </div>
