@@ -1,0 +1,55 @@
+<form [formGroup]="form" (ngSubmit)="addBook()" novalidate>
+  <div class="field">
+    <label for="book-title">Title</label>
+    <input
+      id="book-title"
+      type="text"
+      formControlName="title"
+      [attr.aria-invalid]="isInvalid('title')"
+      aria-describedby="book-title-error"
+      placeholder="Dune"
+      autofocus
+    />
+    <p id="book-title-error" class="field-error" *ngIf="isInvalid('title')">Title is required.</p>
+  </div>
+
+  <div class="field">
+    <label for="book-author">Author</label>
+    <input
+      id="book-author"
+      type="text"
+      formControlName="author"
+      [attr.aria-invalid]="isInvalid('author')"
+      aria-describedby="book-author-error"
+      placeholder="Frank Herbert"
+    />
+    <p id="book-author-error" class="field-error" *ngIf="isInvalid('author')">Author is required.</p>
+  </div>
+
+  <div class="field">
+    <label for="book-page-count">Page count</label>
+    <input
+      id="book-page-count"
+      type="number"
+      min="1"
+      formControlName="pageCount"
+      [attr.aria-invalid]="isInvalid('pageCount')"
+      aria-describedby="book-page-count-error"
+      placeholder="300"
+    />
+    <p id="book-page-count-error" class="field-error" *ngIf="isInvalid('pageCount')">
+      Page count must be a whole number between 1 and 2147483647.
+    </p>
+  </div>
+
+  <p class="alert alert-error" role="alert" *ngIf="submitError">{{ submitError }}</p>
+
+  <div class="modal-actions">
+    <button type="button" class="btn btn-secondary" (click)="cancelled.emit()" [disabled]="submitting">
+      Cancel
+    </button>
+    <button type="submit" class="btn" [disabled]="submitting">
+      {{ submitting ? 'Adding…' : 'Add book' }}
+    </button>
+  </div>
+</form>

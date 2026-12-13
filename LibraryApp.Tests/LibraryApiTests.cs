@@ -33,7 +33,8 @@ public sealed class LibraryApiTests : IDisposable
         services.AddSwaggerGen();
         using var provider = services.BuildServiceProvider();
         var document = provider.GetRequiredService<ISwaggerProvider>().GetSwagger("v1");
-        foreach (var path in new[] { "/api/books", "/api/borrowers", "/api/loans", "/api/loans/{id}/return",
+        foreach (var path in new[] { "/api/books", "/api/books/{id}", "/api/borrowers", "/api/borrowers/{id}",
+            "/api/loans", "/api/loans/{id}", "/api/loans/{id}/return",
             "/api/insights/most-borrowed-books", "/api/insights/top-borrowers", "/api/insights/loans/{id}/reading-pace", "/api/insights/books/{id}/related" })
             Assert.True(document.Paths.ContainsKey(path), $"Missing Swagger path: {path}");
     }
@@ -92,6 +93,39 @@ public sealed class LibraryApiTests : IDisposable
         Assert.Equal(new Api.LoanResponse(9, 7, 2, Start, null), Assert.IsType<Api.LoanResponse>(created.Value));
         var result = Assert.IsType<OkObjectResult>((await controller.Return(9, new Api.ReturnBookRequest(offsetTime.AddDays(3)), cancellation.Token)).Result);
         Assert.Equal(new Api.LoanResponse(9, 7, 2, Start, Start.AddDays(3)), Assert.IsType<Api.LoanResponse>(result.Value));
+        rpc.VerifyAll();
+    }
+
+    [Fact]
+    public async Task NewCrudActionsMapIdsBodiesAndResults()
+    {
+        var book = new BookReply { Id = 7, Title = "Dune", Author = "Herbert", PageCount = 300, IsAvailable = false };
+        var borrower = new BorrowerReply { Id = 2, Name = "Alice" };
+        var loan = new LoanReply { Id = 9, BookId = 7, BorrowerId = 2, BorrowedAt = Timestamp.FromDateTime(Start) };
+        rpc.Setup(client => client.UpdateBookAsync(It.Is<UpdateBookRequest>(r => r.Id == 7 && r.Title == "Dune" && r.Author == "Herbert" && r.PageCount == 300),
+            It.IsAny<Metadata>(), It.IsAny<DateTime?>(), cancellation.Token)).Returns(Reply(book));
+        rpc.Setup(client => client.UpdateBorrowerAsync(It.Is<UpdateBorrowerRequest>(r => r.Id == 2 && r.Name == "Alice"),
+            It.IsAny<Metadata>(), It.IsAny<DateTime?>(), cancellation.Token)).Returns(Reply(borrower));
+        rpc.Setup(client => client.DeleteBookAsync(It.Is<IdRequest>(r => r.Id == 7), It.IsAny<Metadata>(), It.IsAny<DateTime?>(), cancellation.Token)).Returns(Reply(new Empty()));
+        rpc.Setup(client => client.DeleteBorrowerAsync(It.Is<IdRequest>(r => r.Id == 2), It.IsAny<Metadata>(), It.IsAny<DateTime?>(), cancellation.Token)).Returns(Reply(new Empty()));
+        rpc.Setup(client => client.GetLoansAsync(It.IsAny<Empty>(), It.IsAny<Metadata>(), It.IsAny<DateTime?>(), cancellation.Token)).Returns(Reply(new LoansReply { Loans = { loan } }));
+        rpc.Setup(client => client.GetLoanAsync(It.Is<IdRequest>(r => r.Id == 9), It.IsAny<Metadata>(), It.IsAny<DateTime?>(), cancellation.Token)).Returns(Reply(loan));
+        rpc.Setup(client => client.DeleteLoanAsync(It.Is<IdRequest>(r => r.Id == 9), It.IsAny<Metadata>(), It.IsAny<DateTime?>(), cancellation.Token)).Returns(Reply(new Empty()));
+        var books = new BooksController(rpc.Object);
+        var borrowers = new BorrowersController(rpc.Object);
+        var loans = new LoansController(rpc.Object);
+        var updatedBook = Assert.IsType<OkObjectResult>((await books.Update(7, new Api.CreateBookRequest("Dune", "Herbert", 300), cancellation.Token)).Result);
+        Assert.Equal(new Api.BookResponse(7, "Dune", "Herbert", 300, false), updatedBook.Value);
+        var updatedBorrower = Assert.IsType<OkObjectResult>((await borrowers.Update(2, new Api.CreateBorrowerRequest("Alice"), cancellation.Token)).Result);
+        Assert.Equal(new Api.BorrowerResponse(2, "Alice"), updatedBorrower.Value);
+        Assert.IsType<NoContentResult>(await books.Delete(7, cancellation.Token));
+        Assert.IsType<NoContentResult>(await borrowers.Delete(2, cancellation.Token));
+        var listed = Assert.IsType<OkObjectResult>((await loans.Get(cancellation.Token)).Result);
+        var expected = new Api.LoanResponse(9, 7, 2, Start, null);
+        Assert.Equal(expected, Assert.Single(Assert.IsAssignableFrom<IReadOnlyList<Api.LoanResponse>>(listed.Value)));
+        var retrieved = Assert.IsType<OkObjectResult>((await loans.Get(9, cancellation.Token)).Result);
+        Assert.Equal(expected, retrieved.Value);
+        Assert.IsType<NoContentResult>(await loans.Delete(9, cancellation.Token));
         rpc.VerifyAll();
     }
 

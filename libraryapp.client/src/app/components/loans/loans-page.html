@@ -1,10 +1,10 @@
 <h1>Loans</h1>
 
 <p class="muted">Dates use your local time and are sent to the API as ISO 8601 UTC timestamps.</p>
-<p class="muted" *ngIf="loading" role="status">Loading books and borrowers…</p>
+<p class="muted" *ngIf="loading" role="status">Loading books, borrowers, and loans…</p>
 <p class="alert alert-error" role="alert" *ngIf="loadError">{{ loadError }}</p>
 <button type="button" class="btn btn-secondary" (click)="loadOptions()" [disabled]="loading || borrowing || returning">
-  Refresh books and borrowers
+  Refresh books, borrowers, and loans
 </button>
 <p class="muted" *ngIf="!loading && !loadError && availableBookCount === 0">
   No books are available to borrow. Add a book or return an existing loan.
@@ -70,15 +70,10 @@
 
       <div class="loan-feedback">
         <p class="alert alert-error" role="alert" *ngIf="borrowError">{{ borrowError }}</p>
-        <div class="alert alert-success" role="status" *ngIf="createdLoan">
-          <p>
-            Borrowed {{ bookTitle(createdLoan.bookId) }} — loan ID is
-            <strong class="loan-id">#{{ createdLoan.id }}</strong>. Keep it to return the book.
-          </p>
-          <button type="button" class="btn btn-secondary" (click)="useCreatedLoanId()">
-            Use this ID in the return form
-          </button>
-        </div>
+        <p class="alert alert-success" role="status" *ngIf="createdLoan">
+          Borrowed book: {{ bookTitle(createdLoan.bookId) }}, Borrower:
+          {{ borrowerName(createdLoan.borrowerId) }}
+        </p>
       </div>
     </form>
   </section>
@@ -88,20 +83,21 @@
 
     <form [formGroup]="returnForm" (ngSubmit)="returnLoan()" novalidate>
       <div class="loan-fields">
-        <p class="muted">Enter the loan ID you received when the book was borrowed.</p>
         <div class="field">
-          <label for="return-loan-id">Loan ID</label>
-          <input
-            id="return-loan-id"
-            type="number"
-            min="1"
-            formControlName="loanId"
-            [attr.aria-invalid]="isReturnInvalid('loanId')"
-            aria-describedby="return-loan-id-error"
-            placeholder="e.g. 11"
-          />
-          <p id="return-loan-id-error" class="field-error" *ngIf="isReturnInvalid('loanId')">
-            Loan ID must be a whole number between 1 and 2147483647.
+          <label for="return-book">Book</label>
+          <select
+            id="return-book"
+            formControlName="bookId"
+            [attr.aria-invalid]="isReturnInvalid('bookId')"
+            aria-describedby="return-book-error"
+          >
+            <option [ngValue]="null" disabled>Select a book to return…</option>
+            <option *ngFor="let book of activeLoanBooks" [ngValue]="book.id">
+              {{ book.title }}
+            </option>
+          </select>
+          <p id="return-book-error" class="field-error" *ngIf="isReturnInvalid('bookId')">
+            Select a book with an active loan.
           </p>
         </div>
 
@@ -111,21 +107,33 @@
             id="return-date"
             type="datetime-local"
             formControlName="returnedAt"
-            [attr.aria-invalid]="isReturnInvalid('returnedAt')"
-            aria-describedby="return-date-error"
+            [attr.aria-invalid]="isReturnInvalid('returnedAt') || returnForm.hasError('returnNotAfterBorrowedAt')"
+            aria-describedby="return-date-error return-date-order-error"
           />
           <p id="return-date-error" class="field-error" *ngIf="isReturnInvalid('returnedAt')">Enter a valid return date.</p>
+          <p
+            id="return-date-order-error"
+            class="field-error"
+            *ngIf="returnForm.hasError('returnNotAfterBorrowedAt') && (returnForm.controls.returnedAt.touched || returnForm.controls.bookId.touched)"
+          >
+            Return time must be later than the book’s borrowed time.
+          </p>
         </div>
       </div>
 
-      <button type="submit" class="btn" [disabled]="returning || borrowing">
+      <p class="muted" *ngIf="!loading && !loadError && activeLoanBooks.length === 0">
+        No books currently have active loans to return.
+      </p>
+
+      <button type="submit" class="btn" [disabled]="returning || borrowing || loading || !!loadError || activeLoanBooks.length === 0">
         {{ returning ? 'Returning…' : 'Return book' }}
       </button>
 
       <div class="loan-feedback">
         <p class="alert alert-error" role="alert" *ngIf="returnError">{{ returnError }}</p>
         <p class="alert alert-success" role="status" *ngIf="returnedLoan">
-          Loan #{{ returnedLoan.id }} closed — {{ bookTitle(returnedLoan.bookId) }} is available
+          Returned {{ bookTitle(returnedLoan.bookId) }}
+          (loan #{{ returnedLoan.id }}) — the book is available
           again.
         </p>
       </div>

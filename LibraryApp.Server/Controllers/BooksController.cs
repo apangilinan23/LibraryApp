@@ -26,4 +26,22 @@ public sealed class BooksController(LibraryRpcClient rpcClient) : ControllerBase
         }, deadline: DateTime.UtcNow.AddSeconds(30), cancellationToken: cancellationToken);
         return Created("/api/books", BookResponse.From(reply));
     }
+
+    [HttpPut("{id}")]
+    public async Task<ActionResult<BookResponse>> Update(int id, CreateBookRequest request, CancellationToken cancellationToken)
+    {
+        var reply = await rpcClient.UpdateBookAsync(new Contracts.UpdateBookRequest
+        {
+            Id = id, Title = request.Title, Author = request.Author, PageCount = request.PageCount
+        }, deadline: DateTime.UtcNow.AddSeconds(30), cancellationToken: cancellationToken);
+        return Ok(BookResponse.From(reply));
+    }
+
+    [HttpDelete("{id}")]
+    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+    {
+        await rpcClient.DeleteBookAsync(new Contracts.IdRequest { Id = id },
+            deadline: DateTime.UtcNow.AddSeconds(30), cancellationToken: cancellationToken);
+        return NoContent();
+    }
 }

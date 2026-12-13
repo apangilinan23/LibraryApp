@@ -1,5 +1,10 @@
 import { Component, OnInit, inject } from '@angular/core';
-import { NonNullableFormBuilder, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  NonNullableFormBuilder,
+  ValidationErrors,
+  Validators,
+} from '@angular/forms';
 import { forkJoin } from 'rxjs';
 
 import { extractApiError } from '../../api-error';
@@ -19,6 +24,7 @@ export class LoansPage implements OnInit {
 
   books: Book[] = [];
   borrowers: Borrower[] = [];
+  loans: Loan[] = [];
   loading = false;
   loadError = '';
 
@@ -37,8 +43,10 @@ export class LoansPage implements OnInit {
   });
 
   readonly returnForm = this.fb.group({
-    loanId: [null as number | null, [Validators.required, positiveInteger]],
+    bookId: [null as number | null, [Validators.required, positiveInteger]],
     returnedAt: [toDateTimeLocalValue(new Date()), [Validators.required, validTimestamp]],
+  }, {
+    validators: (group: AbstractControl) => this.validateReturnDate(group),
   });
 
   ngOnInit(): void {
@@ -48,10 +56,15 @@ export class LoansPage implements OnInit {
   loadOptions(): void {
     this.loading = true;
     this.loadError = '';
-    forkJoin({ books: this.api.getBooks(), borrowers: this.api.getBorrowers() }).subscribe({
-      next: ({ books, borrowers }) => {
+    forkJoin({
+      books: this.api.getBooks(),
+      borrowers: this.api.getBorrowers(),
+      loans: this.api.getLoans(),
+    }).subscribe({
+      next: ({ books, borrowers, loans }) => {
         this.books = books;
         this.borrowers = borrowers;
+        this.loans = loans;
         this.loading = false;
       },
       error: (err) => {
@@ -96,23 +109,32 @@ export class LoansPage implements OnInit {
   }
 
   returnLoan(): void {
-    if (this.returning || this.borrowing) return;
+    if (this.returning || this.borrowing || this.loading || this.loadError) return;
     if (this.returnForm.invalid) {
       this.returnForm.markAllAsTouched();
       return;
     }
     const value = this.returnForm.getRawValue();
+    const loan = this.loans.find(
+      (item) => item.bookId === value.bookId && item.returnedAt === null,
+    );
+    if (!loan) {
+      this.returnError = 'This book no longer has an active loan. Refresh the list and try again.';
+      this.loadOptions();
+      return;
+    }
+
     this.returning = true;
     this.returnError = '';
     this.returnedLoan = null;
     this.api
-      .returnBook(Number(value.loanId), { returnedAt: toIsoTimestamp(value.returnedAt) })
+      .returnBook(loan.id, { returnedAt: toIsoTimestamp(value.returnedAt) })
       .subscribe({
         next: (loan) => {
           this.returnedLoan = loan;
           this.returning = false;
           this.returnForm.reset({
-            loanId: null,
+            bookId: null,
             returnedAt: toDateTimeLocalValue(new Date()),
           });
           this.loadOptions();
@@ -124,10 +146,11 @@ export class LoansPage implements OnInit {
       });
   }
 
-  useCreatedLoanId(): void {
-    if (this.createdLoan) {
-      this.returnForm.controls.loanId.setValue(this.createdLoan.id);
-    }
+  get activeLoanBooks(): Book[] {
+    const activeBookIds = new Set(
+      this.loans.filter((loan) => loan.returnedAt === null).map((loan) => loan.bookId),
+    );
+    return this.books.filter((book) => activeBookIds.has(book.id));
   }
 
   get availableBookCount(): number {
@@ -139,13 +162,33 @@ export class LoansPage implements OnInit {
     return book ? book.title : `book #${bookId}`;
   }
 
+  borrowerName(borrowerId: number): string {
+    const borrower = this.borrowers.find((item) => item.id === borrowerId);
+    return borrower ? borrower.name : `borrower #${borrowerId}`;
+  }
+
   isBorrowInvalid(controlName: 'bookId' | 'borrowerId' | 'borrowedAt'): boolean {
     const control = this.borrowForm.controls[controlName];
     return control.invalid && (control.touched || control.dirty);
   }
 
-  isReturnInvalid(controlName: 'loanId' | 'returnedAt'): boolean {
+  isReturnInvalid(controlName: 'bookId' | 'returnedAt'): boolean {
     const control = this.returnForm.controls[controlName];
     return control.invalid && (control.touched || control.dirty);
+  }
+
+  private validateReturnDate(group: AbstractControl): ValidationErrors | null {
+    const bookId: unknown = group.get('bookId')?.value;
+    const returnedAt: unknown = group.get('returnedAt')?.value;
+    if (typeof bookId !== 'number' || typeof returnedAt !== 'string') return null;
+
+    const loan = this.loans.find((item) => item.bookId === bookId && item.returnedAt === null);
+    if (!loan) return null;
+
+    const borrowedTime = Date.parse(loan.borrowedAt);
+    const returnedTime = Date.parse(returnedAt);
+    if (!Number.isFinite(borrowedTime) || !Number.isFinite(returnedTime)) return null;
+
+    return returnedTime > borrowedTime ? null : { returnNotAfterBorrowedAt: true };
   }
 }

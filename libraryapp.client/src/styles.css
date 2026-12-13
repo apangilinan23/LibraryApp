@@ -9,9 +9,28 @@ p { line-height: 1.6; }
 .loans-grid > .card { display: grid; grid-template-rows: subgrid; grid-row: span 4; row-gap: 0; }
 .loans-grid form { display: grid; grid-template-rows: subgrid; grid-row: span 3; row-gap: 0; }
 .loans-grid form > .btn { align-self: start; justify-self: start; }
+.library-list-card { margin-top: 24px; }
 .card { background: #fff; padding: 26px; border: 1px solid #dfe6df; border-radius: 12px; min-width: 0; box-shadow: 0 3px 14px #233d2d04; }
 .card-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 22px; }
 .card-header h2 { margin: 0; }
+.card-actions { display: flex; align-items: center; gap: 8px; }
+.card-actions > .btn { display: inline-flex; align-items: center; gap: 7px; }
+.card-actions svg { width: 16px; height: 16px; }
+.table-wrap { overflow-x: auto; }
+.icon-button { display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 7px; color: #234d3e; background: #fff; border: 1px solid #cad6cd; border-radius: 6px; cursor: pointer; }
+.icon-button svg { width: 18px; height: 18px; }
+.icon-button:hover:not(:disabled) { background: #eef3ed; }
+.icon-button-danger { color: #962e2e; border-color: #e2c6c6; }
+.icon-button-danger:hover:not(:disabled) { background: #fff3f1; }
+.icon-button:disabled { cursor: not-allowed; opacity: .55; }
+.actions-heading { width: 100px; text-align: center; }
+.modal-dialog { width: min(520px, calc(100% - 32px)); max-width: none; max-height: calc(100% - 32px); padding: 0; overflow: auto; color: inherit; background: transparent; border: 0; }
+.modal-dialog::backdrop { background: rgb(18 35 26 / 55%); backdrop-filter: blur(2px); }
+.modal-card { padding: 26px; background: #fff; border: 1px solid #dfe6df; border-radius: 12px; box-shadow: 0 18px 60px rgb(20 35 26 / 22%); }
+.modal-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
+.modal-header h2 { margin: 0; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .field { margin-bottom: 18px; min-width: 0; }
 label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 7px; }
 input, select { width: 100%; min-width: 0; border: 1px solid #c9d4cc; border-radius: 6px; padding: 11px 12px; background: #fff; color: #263b30; font: inherit; font-size: 14px; }
@@ -22,6 +41,8 @@ input[aria-invalid="true"], select[aria-invalid="true"] { border-color: #a33535;
 .btn:hover:not(:disabled) { background: #17392c; }
 .btn-secondary { background: #fff; color: #234d3e; border-color: #cad6cd; }
 .btn-secondary:hover:not(:disabled) { background: #eef3ed; }
+.btn-danger { background: #fff; color: #962e2e; border-color: #e2c6c6; }
+.btn-danger:hover:not(:disabled) { background: #fff3f1; }
 .btn:disabled { cursor: not-allowed; opacity: .55; }
 .inline-form { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; margin-bottom: 18px; }
 .inline-form .field { flex: 1 1 130px; margin: 0; }
@@ -31,7 +52,10 @@ input[aria-invalid="true"], select[aria-invalid="true"] { border-color: #a33535;
 .alert p { margin: 0 0 10px; }
 .alert-error { background: #fff3f1; border-color: #edc9c5; color: #952b2b; }
 .alert-success { background: #edf6ee; border-color: #c7dfc8; color: #28542f; }
+.book-list-card table { width: 100%; min-width: 680px; border-collapse: collapse; table-layout: fixed; font-size: 14px; }
+.borrower-list-card table { width: 100%; min-width: 420px; border-collapse: collapse; table-layout: fixed; font-size: 14px; }
 table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 14px; }
+.row-actions .btn { padding: 8px 10px; margin: 0 6px 6px 0; }
 th { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: #697a6e; text-align: left; font-weight: 600; }
 th, td { padding: 14px 6px; border-bottom: 1px solid #e8ece7; overflow-wrap: anywhere; vertical-align: top; }
 tbody tr:last-child td { border-bottom: 0; }
@@ -54,4 +78,5 @@ tbody tr:last-child td { border-bottom: 0; }
   .card { padding: 18px; }
   table { font-size: 12px; }
   th, td { padding: 12px 4px; }
+  .modal-card { padding: 20px; }
 }

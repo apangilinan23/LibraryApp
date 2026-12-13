@@ -126,8 +126,11 @@ Use the optional seeder above for connected demo data, or use Swagger and the re
 | Method | Route | Purpose |
 | --- | --- | --- |
 | GET / POST | `/api/books` | List inventory / create a book |
+| PUT / DELETE | `/api/books/{id}` | Update / delete a book |
 | GET / POST | `/api/borrowers` | List / create borrowers |
-| POST | `/api/loans` | Borrow a book |
+| PUT / DELETE | `/api/borrowers/{id}` | Update / delete a borrower |
+| GET / POST | `/api/loans` | List loans / borrow a book |
+| GET / DELETE | `/api/loans/{id}` | Retrieve / delete a loan |
 | PUT | `/api/loans/{id}/return` | Return a loan |
 | GET | `/api/insights/most-borrowed-books?limit=10` | Rank books by total loans |
 | GET | `/api/insights/top-borrowers?from=2026-01-01T00:00:00Z&to=2026-02-01T00:00:00Z&limit=10` | Rank borrowers within a time frame |
@@ -137,6 +140,8 @@ Use the optional seeder above for connected demo data, or use Swagger and the re
 Rules and assumptions:
 
 - Each book record represents one lendable copy; availability means it has no active loan.
+- Book and borrower updates use the same fields and validation as creation. Deleting a book or borrower with any loan history returns 409; delete its loans first if the history should be removed.
+- Deleting a loan permanently removes it from history and insights; deleting an active loan makes its book available. Successful deletes return 204.
 - Borrow/return timestamps are supplied by the caller. Use ISO 8601 with `Z` or an explicit offset; timestamps are normalized and stored as UTC.
 - Time-frame filtering uses the borrow timestamp, includes `from`, and excludes `to`; both values are required and `from < to`.
 - Rankings count all loans, including currently active loans. Books/borrowers without matching loans are omitted. Ties are ordered by ascending ID. `limit` defaults to 10 and must be 1-100.

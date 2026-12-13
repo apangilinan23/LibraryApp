@@ -5,8 +5,10 @@ using LibraryApp.Service.Business;
 
 namespace LibraryApp.Service;
 
-public sealed class LibraryGrpcService(IBookService books, IBorrowerService borrowers,
-    ILendingService lending, IInsightsService insights) : LibraryRpc.LibraryRpcBase
+public sealed class LibraryGrpcService(IBookService books,
+    IBorrowerService borrowers,
+    ILendingService lending,
+    IInsightsService insights) : LibraryRpc.LibraryRpcBase
 {
     public override async Task<BookReply> CreateBook(CreateBookRequest request, ServerCallContext context) =>
         ToReply(await books.CreateAsync(request.Title, request.Author, request.PageCount, context.CancellationToken));
@@ -17,6 +19,15 @@ public sealed class LibraryGrpcService(IBookService books, IBorrowerService borr
         var reply = new BooksReply();
         reply.Books.AddRange(result.Select(ToReply));
         return reply;
+    }
+
+    public override async Task<BookReply> UpdateBook(UpdateBookRequest request, ServerCallContext context) =>
+        ToReply(await books.UpdateAsync(request.Id, request.Title, request.Author, request.PageCount, context.CancellationToken));
+
+    public override async Task<Empty> DeleteBook(IdRequest request, ServerCallContext context)
+    {
+        await books.DeleteAsync(request.Id, context.CancellationToken);
+        return new Empty();
     }
 
     public override async Task<BorrowerReply> CreateBorrower(CreateBorrowerRequest request, ServerCallContext context) =>
@@ -30,12 +41,38 @@ public sealed class LibraryGrpcService(IBookService books, IBorrowerService borr
         return reply;
     }
 
+    public override async Task<BorrowerReply> UpdateBorrower(UpdateBorrowerRequest request, ServerCallContext context) =>
+        ToReply(await borrowers.UpdateAsync(request.Id, request.Name, context.CancellationToken));
+
+    public override async Task<Empty> DeleteBorrower(IdRequest request, ServerCallContext context)
+    {
+        await borrowers.DeleteAsync(request.Id, context.CancellationToken);
+        return new Empty();
+    }
+
     public override async Task<LoanReply> BorrowBook(BorrowBookRequest request, ServerCallContext context) =>
         ToReply(await lending.BorrowAsync(request.BookId, request.BorrowerId,
             ToDateTime(request.BorrowedAt, "Borrow time"), context.CancellationToken));
 
     public override async Task<LoanReply> ReturnBook(ReturnBookRequest request, ServerCallContext context) =>
         ToReply(await lending.ReturnAsync(request.LoanId, ToDateTime(request.ReturnedAt, "Return time"), context.CancellationToken));
+
+    public override async Task<LoansReply> GetLoans(Empty request, ServerCallContext context)
+    {
+        var result = await lending.GetAsync(context.CancellationToken);
+        var reply = new LoansReply();
+        reply.Loans.AddRange(result.Select(ToReply));
+        return reply;
+    }
+
+    public override async Task<LoanReply> GetLoan(IdRequest request, ServerCallContext context) =>
+        ToReply(await lending.GetAsync(request.Id, context.CancellationToken));
+
+    public override async Task<Empty> DeleteLoan(IdRequest request, ServerCallContext context)
+    {
+        await lending.DeleteAsync(request.Id, context.CancellationToken);
+        return new Empty();
+    }
 
     public override async Task<BookRankingsReply> MostBorrowedBooks(LimitRequest request, ServerCallContext context) =>
         BookRankings(await insights.MostBorrowedBooksAsync(request.Limit, context.CancellationToken));

@@ -44,9 +44,11 @@ The development proxy does not ship with the production build.
 
 ## Features
 
-- Books and borrowers: list, add, and refresh after successful changes.
+- Books: list by default; add books from a modal, edit inline, or delete with
+  confirmation. The list refreshes after successful changes.
+- Borrowers: list, add, edit, and delete; lists refresh after successful changes.
 - Loans: choose an available book and borrower; keep the returned loan ID.
-  Return using a manually entered loan ID. There is no loan-list endpoint.
+  Return a book by selecting it from the books with active loans.
 - Insights: most-borrowed books, top borrowers for a date/time range,
   reading pace by loan ID, and related books by book ID. IDs are hidden in
   tables; enter a known API book ID for related books. Loan IDs are still

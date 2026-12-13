@@ -30,6 +30,14 @@ export class LibraryApiService {
     return this.http.post<Book>(`${this.baseUrl}/api/books`, request);
   }
 
+  updateBook(id: number, request: CreateBookRequest): Observable<Book> {
+    return this.http.put<Book>(`${this.baseUrl}/api/books/${id}`, request);
+  }
+
+  deleteBook(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/api/books/${id}`);
+  }
+
   getBorrowers(): Observable<Borrower[]> {
     return this.http.get<Borrower[]>(`${this.baseUrl}/api/borrowers`);
   }
@@ -38,8 +46,20 @@ export class LibraryApiService {
     return this.http.post<Borrower>(`${this.baseUrl}/api/borrowers`, request);
   }
 
+  updateBorrower(id: number, request: CreateBorrowerRequest): Observable<Borrower> {
+    return this.http.put<Borrower>(`${this.baseUrl}/api/borrowers/${id}`, request);
+  }
+
+  deleteBorrower(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/api/borrowers/${id}`);
+  }
+
   borrowBook(request: CreateLoanRequest): Observable<Loan> {
     return this.http.post<Loan>(`${this.baseUrl}/api/loans`, request);
+  }
+
+  getLoans(): Observable<Loan[]> {
+    return this.http.get<Loan[]>(`${this.baseUrl}/api/loans`);
   }
 
   returnBook(loanId: number, request: ReturnLoanRequest): Observable<Loan> {

@@ -103,6 +103,39 @@ public sealed class LibraryServiceTests
     }
 
     [Fact]
+    public async Task LoansCanBeListedRetrievedAndDeleted()
+    {
+        var loan = new Loan { Id = 7, BookId = 1, BorrowerId = 2, BorrowedAt = Start };
+        var details = new LoanDetails(7, 1, 2, Start, null);
+        repository.Setup(store => store.GetLoansAsync(CancellationToken.None)).ReturnsAsync(new[] { details });
+        repository.Setup(store => store.FindLoanAsync(7, CancellationToken.None)).ReturnsAsync(loan);
+        repository.Setup(store => store.FindLoanAsync(8, CancellationToken.None)).ReturnsAsync((Loan?)null);
+        repository.Setup(store => store.RemoveLoan(loan));
+        repository.Setup(store => store.SaveChangesAsync(CancellationToken.None)).ReturnsAsync(1);
+        var service = new LendingService(repository.Object);
+        Assert.Equal(details, Assert.Single(await service.GetAsync()));
+        Assert.Equal(details, await service.GetAsync(7));
+        await service.DeleteAsync(7);
+        repository.Verify(store => store.RemoveLoan(loan), Times.Once);
+        repository.Verify(store => store.SaveChangesAsync(CancellationToken.None), Times.Once);
+        var missing = await Assert.ThrowsAsync<LibraryBusinessException>(() => service.GetAsync(8));
+        Assert.Equal(BusinessErrorKind.NotFound, missing.Kind);
+        var invalid = await Assert.ThrowsAsync<LibraryBusinessException>(() => service.DeleteAsync(0));
+        Assert.Equal(BusinessErrorKind.InvalidInput, invalid.Kind);
+    }
+
+    [Fact]
+    public async Task DeletingLoanChangedByAnotherRequestReturnsConflict()
+    {
+        var loan = new Loan { Id = 7, BorrowedAt = Start };
+        repository.Setup(store => store.FindLoanAsync(7, CancellationToken.None)).ReturnsAsync(loan);
+        repository.Setup(store => store.RemoveLoan(loan));
+        repository.Setup(store => store.SaveChangesAsync(CancellationToken.None)).ThrowsAsync(new DbUpdateConcurrencyException());
+        var error = await Assert.ThrowsAsync<LibraryBusinessException>(() => new LendingService(repository.Object).DeleteAsync(7));
+        Assert.Equal(BusinessErrorKind.Conflict, error.Kind);
+    }
+
+    [Fact]
     public async Task ReadingPaceUsesReturnedBookAndFractionalDays()
     {
         repository.Setup(store => store.GetLoanWithBookAsync(7, CancellationToken.None)).ReturnsAsync(new Loan

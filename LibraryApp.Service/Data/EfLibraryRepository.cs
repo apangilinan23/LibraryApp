@@ -9,6 +9,9 @@ public sealed class EfLibraryRepository(LibraryDbContext db) : ILibraryRepositor
     public void AddBook(Book book) => db.Books.Add(book);
     public void AddBorrower(Borrower borrower) => db.Borrowers.Add(borrower);
     public void AddLoan(Loan loan) => db.Loans.Add(loan);
+    public void RemoveBook(Book book) => db.Books.Remove(book);
+    public void RemoveBorrower(Borrower borrower) => db.Borrowers.Remove(borrower);
+    public void RemoveLoan(Loan loan) => db.Loans.Remove(loan);
     public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) => db.SaveChangesAsync(cancellationToken);
 
     public async Task<IReadOnlyList<BookDetails>> GetBooksAsync(CancellationToken cancellationToken = default) =>
@@ -19,6 +22,23 @@ public sealed class EfLibraryRepository(LibraryDbContext db) : ILibraryRepositor
     public async Task<IReadOnlyList<BorrowerDetails>> GetBorrowersAsync(CancellationToken cancellationToken = default) =>
         await db.Borrowers.AsNoTracking().OrderBy(borrower => borrower.Id)
             .Select(borrower => new BorrowerDetails(borrower.Id, borrower.Name)).ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<LoanDetails>> GetLoansAsync(CancellationToken cancellationToken = default) =>
+        await db.Loans.AsNoTracking().OrderBy(loan => loan.Id)
+            .Select(loan => new LoanDetails(loan.Id, loan.BookId, loan.BorrowerId, loan.BorrowedAt, loan.ReturnedAt))
+            .ToListAsync(cancellationToken);
+
+    public Task<Book?> FindBookAsync(int bookId, CancellationToken cancellationToken = default) =>
+        db.Books.SingleOrDefaultAsync(book => book.Id == bookId, cancellationToken);
+
+    public Task<Borrower?> FindBorrowerAsync(int borrowerId, CancellationToken cancellationToken = default) =>
+        db.Borrowers.SingleOrDefaultAsync(borrower => borrower.Id == borrowerId, cancellationToken);
+
+    public Task<bool> HasBookLoansAsync(int bookId, CancellationToken cancellationToken = default) =>
+        db.Loans.AnyAsync(loan => loan.BookId == bookId, cancellationToken);
+
+    public Task<bool> HasBorrowerLoansAsync(int borrowerId, CancellationToken cancellationToken = default) =>
+        db.Loans.AnyAsync(loan => loan.BorrowerId == borrowerId, cancellationToken);
 
     public Task<bool> BookExistsAsync(int bookId, CancellationToken cancellationToken = default) =>
         db.Books.AnyAsync(book => book.Id == bookId, cancellationToken);

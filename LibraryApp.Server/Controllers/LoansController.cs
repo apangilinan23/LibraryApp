@@ -9,6 +9,29 @@ namespace LibraryApp.Server.Controllers;
 [Route("api/loans")]
 public sealed class LoansController(LibraryRpcClient library) : ControllerBase
 {
+    [HttpGet]
+    public async Task<ActionResult<IReadOnlyList<LoanResponse>>> Get(CancellationToken cancellationToken)
+    {
+        var reply = await library.GetLoansAsync(new Empty(), deadline: DateTime.UtcNow.AddSeconds(30), cancellationToken: cancellationToken);
+        return Ok(reply.Loans.Select(LoanResponse.From).ToArray());
+    }
+
+    [HttpGet("{id}")]
+    public async Task<ActionResult<LoanResponse>> Get(int id, CancellationToken cancellationToken)
+    {
+        var reply = await library.GetLoanAsync(new Contracts.IdRequest { Id = id },
+            deadline: DateTime.UtcNow.AddSeconds(30), cancellationToken: cancellationToken);
+        return Ok(LoanResponse.From(reply));
+    }
+
+    [HttpDelete("{id}")]
+    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+    {
+        await library.DeleteLoanAsync(new Contracts.IdRequest { Id = id },
+            deadline: DateTime.UtcNow.AddSeconds(30), cancellationToken: cancellationToken);
+        return NoContent();
+    }
+
     [HttpPost]
     [ProducesResponseType<LoanResponse>(StatusCodes.Status201Created)]
     public async Task<ActionResult<LoanResponse>> Borrow(Models.BorrowBookRequest request, CancellationToken cancellationToken)

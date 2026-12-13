@@ -24,4 +24,20 @@ public sealed class BorrowersController(LibraryRpcClient library) : ControllerBa
             deadline: DateTime.UtcNow.AddSeconds(30), cancellationToken: cancellationToken);
         return Created("/api/borrowers", BorrowerResponse.From(reply));
     }
+
+    [HttpPut("{id}")]
+    public async Task<ActionResult<BorrowerResponse>> Update(int id, CreateBorrowerRequest request, CancellationToken cancellationToken)
+    {
+        var reply = await library.UpdateBorrowerAsync(new Contracts.UpdateBorrowerRequest { Id = id, Name = request.Name },
+            deadline: DateTime.UtcNow.AddSeconds(30), cancellationToken: cancellationToken);
+        return Ok(BorrowerResponse.From(reply));
+    }
+
+    [HttpDelete("{id}")]
+    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+    {
+        await library.DeleteBorrowerAsync(new Contracts.IdRequest { Id = id },
+            deadline: DateTime.UtcNow.AddSeconds(30), cancellationToken: cancellationToken);
+        return NoContent();
+    }
 }

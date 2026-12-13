@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, ElementRef, OnInit, ViewChild, inject } from '@angular/core';
 import { NonNullableFormBuilder, Validators } from '@angular/forms';
 
 import { extractApiError } from '../../api-error';
@@ -15,15 +15,21 @@ export class BorrowersPage implements OnInit {
   private readonly api = inject(LibraryApiService);
   private readonly fb = inject(NonNullableFormBuilder);
 
+  @ViewChild('addBorrowerDialog', { static: true }) private addBorrowerDialog!: ElementRef<HTMLDialogElement>;
+
   borrowers: Borrower[] = [];
   loading = false;
   loadError = '';
 
-  submitting = false;
-  submitError = '';
-  submitSuccess = '';
+  listError = '';
+  listSuccess = '';
+  addModalOpen = false;
+  addingBorrower = false;
+  editingBorrowerId: number | null = null;
+  savingEdit = false;
+  deletingBorrowerId: number | null = null;
 
-  readonly form = this.fb.group({
+  readonly editForm = this.fb.group({
     name: ['', [Validators.required, nonBlank]],
   });
 
@@ -46,31 +52,97 @@ export class BorrowersPage implements OnInit {
     });
   }
 
-  addBorrower(): void {
-    if (this.submitting) return;
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
+  openAddModal(): void {
+    this.addModalOpen = true;
+    this.addBorrowerDialog.nativeElement.showModal();
+  }
+
+  closeAddModal(): void {
+    if (this.addBorrowerDialog.nativeElement.open) {
+      this.addBorrowerDialog.nativeElement.close();
+    }
+  }
+
+  onAddModalClosed(): void {
+    this.addModalOpen = false;
+  }
+
+  preventCloseWhileAdding(event: Event): void {
+    if (this.addingBorrower) {
+      event.preventDefault();
+    }
+  }
+
+  closeOnBackdrop(event: MouseEvent): void {
+    if (!this.addingBorrower && event.target === this.addBorrowerDialog.nativeElement) {
+      this.closeAddModal();
+    }
+  }
+
+  onBorrowerAdded(borrower: Borrower): void {
+    this.closeAddModal();
+    this.listSuccess = `Added borrower "${borrower.name}".`;
+    this.listError = '';
+    this.loadBorrowers();
+  }
+
+  startEdit(borrower: Borrower): void {
+    this.listError = '';
+    this.listSuccess = '';
+    this.editingBorrowerId = borrower.id;
+    this.editForm.setValue({ name: borrower.name });
+  }
+
+  cancelEdit(): void {
+    if (this.savingEdit) return;
+    this.editingBorrowerId = null;
+    this.editForm.reset();
+  }
+
+  saveEdit(borrower: Borrower): void {
+    if (this.savingEdit || this.deletingBorrowerId !== null || this.editingBorrowerId !== borrower.id) return;
+    if (this.editForm.invalid) {
+      this.editForm.markAllAsTouched();
       return;
     }
-    this.submitting = true;
-    this.submitError = '';
-    this.submitSuccess = '';
-    this.api.addBorrower({ name: this.form.getRawValue().name.trim() }).subscribe({
-      next: (borrower) => {
-        this.submitSuccess = `Added borrower "${borrower.name}".`;
-        this.submitting = false;
-        this.form.reset();
+
+    this.savingEdit = true;
+    this.listError = '';
+    this.listSuccess = '';
+    this.api.updateBorrower(borrower.id, { name: this.editForm.getRawValue().name.trim() }).subscribe({
+      next: (updatedBorrower) => {
+        this.savingEdit = false;
+        this.editingBorrowerId = null;
+        this.editForm.reset();
+        this.listSuccess = `Updated "${updatedBorrower.name}".`;
         this.loadBorrowers();
       },
       error: (err) => {
-        this.submitError = extractApiError(err);
-        this.submitting = false;
+        this.savingEdit = false;
+        this.listError = extractApiError(err);
       },
     });
   }
 
-  get nameInvalid(): boolean {
-    const control = this.form.controls.name;
-    return control.invalid && (control.touched || control.dirty);
+  deleteBorrower(borrower: Borrower): void {
+    if (this.deletingBorrowerId !== null || this.savingEdit) return;
+    if (!window.confirm(`Delete borrower "${borrower.name}"? This cannot be undone.`)) return;
+
+    this.deletingBorrowerId = borrower.id;
+    this.listError = '';
+    this.listSuccess = '';
+    this.api.deleteBorrower(borrower.id).subscribe({
+      next: () => {
+        this.deletingBorrowerId = null;
+        if (this.editingBorrowerId === borrower.id) this.cancelEdit();
+        this.listSuccess = `Deleted borrower "${borrower.name}".`;
+        this.loadBorrowers();
+      },
+      error: (err) => {
+        this.deletingBorrowerId = null;
+        this.listError = extractApiError(err);
+      },
+    });
   }
+
 }

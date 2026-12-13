@@ -7,9 +7,17 @@ public interface ILibraryRepository
     void AddBook(Book book);
     void AddBorrower(Borrower borrower);
     void AddLoan(Loan loan);
+    void RemoveBook(Book book);
+    void RemoveBorrower(Borrower borrower);
+    void RemoveLoan(Loan loan);
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
     Task<IReadOnlyList<BookDetails>> GetBooksAsync(CancellationToken cancellationToken = default);
     Task<IReadOnlyList<BorrowerDetails>> GetBorrowersAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<LoanDetails>> GetLoansAsync(CancellationToken cancellationToken = default);
+    Task<Book?> FindBookAsync(int bookId, CancellationToken cancellationToken = default);
+    Task<Borrower?> FindBorrowerAsync(int borrowerId, CancellationToken cancellationToken = default);
+    Task<bool> HasBookLoansAsync(int bookId, CancellationToken cancellationToken = default);
+    Task<bool> HasBorrowerLoansAsync(int borrowerId, CancellationToken cancellationToken = default);
     Task<bool> BookExistsAsync(int bookId, CancellationToken cancellationToken = default);
     Task<bool> BorrowerExistsAsync(int borrowerId, CancellationToken cancellationToken = default);
     Task<bool> HasActiveLoanAsync(int bookId, CancellationToken cancellationToken = default);

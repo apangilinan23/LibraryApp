@@ -115,6 +115,33 @@ public sealed class LibraryGrpcServiceUnitTests : IDisposable
     }
 
     [Fact]
+    public async Task CrudOperationsForwardInputsAndMapLoanResults()
+    {
+        books.Setup(service => service.UpdateAsync(7, "Dune", "Herbert", 300, cancellation.Token))
+            .ReturnsAsync(new BookDetails(7, "Dune", "Herbert", 300, false));
+        borrowers.Setup(service => service.UpdateAsync(4, "Alice", cancellation.Token)).ReturnsAsync(new BorrowerDetails(4, "Alice"));
+        books.Setup(service => service.DeleteAsync(7, cancellation.Token)).Returns(Task.CompletedTask);
+        borrowers.Setup(service => service.DeleteAsync(4, cancellation.Token)).Returns(Task.CompletedTask);
+        lending.Setup(service => service.GetAsync(cancellation.Token)).ReturnsAsync(new[] { new LoanDetails(12, 7, 4, Start, null) });
+        lending.Setup(service => service.GetAsync(12, cancellation.Token)).ReturnsAsync(new LoanDetails(12, 7, 4, Start, Start.AddDays(1)));
+        lending.Setup(service => service.DeleteAsync(12, cancellation.Token)).Returns(Task.CompletedTask);
+        var service = CreateService();
+        var book = await service.UpdateBook(new UpdateBookRequest { Id = 7, Title = "Dune", Author = "Herbert", PageCount = 300 }, context.Object);
+        Assert.Equal(new BookReply { Id = 7, Title = "Dune", Author = "Herbert", PageCount = 300, IsAvailable = false }, book);
+        Assert.Equal(new BorrowerReply { Id = 4, Name = "Alice" }, await service.UpdateBorrower(new UpdateBorrowerRequest { Id = 4, Name = "Alice" }, context.Object));
+        await service.DeleteBook(new IdRequest { Id = 7 }, context.Object);
+        await service.DeleteBorrower(new IdRequest { Id = 4 }, context.Object);
+        var listed = await service.GetLoans(new Empty(), context.Object);
+        Assert.Equal(new LoanReply { Id = 12, BookId = 7, BorrowerId = 4, BorrowedAt = Timestamp.FromDateTime(Start) }, Assert.Single(listed.Loans));
+        var single = await service.GetLoan(new IdRequest { Id = 12 }, context.Object);
+        Assert.Equal(Timestamp.FromDateTime(Start.AddDays(1)), single.ReturnedAt);
+        await service.DeleteLoan(new IdRequest { Id = 12 }, context.Object);
+        books.VerifyAll();
+        borrowers.VerifyAll();
+        lending.VerifyAll();
+    }
+
+    [Fact]
     public async Task MostBorrowedBooksForwardsLimitAndMapsRankings()
     {
         insights.Setup(service => service.MostBorrowedBooksAsync(2, cancellation.Token))

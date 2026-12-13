@@ -1,10 +1,10 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, ElementRef, OnInit, ViewChild, inject } from '@angular/core';
 import { NonNullableFormBuilder, Validators } from '@angular/forms';
 
 import { extractApiError } from '../../api-error';
+import { nonBlank, positiveInteger } from '../../form-validators';
 import { LibraryApiService } from '../../library-api.service';
 import { Book } from '../../models';
-import { nonBlank, positiveInteger } from '../../form-validators';
 
 @Component({
   selector: 'app-books-page',
@@ -15,15 +15,21 @@ export class BooksPage implements OnInit {
   private readonly api = inject(LibraryApiService);
   private readonly fb = inject(NonNullableFormBuilder);
 
+  @ViewChild('addBookDialog', { static: true }) private addBookDialog!: ElementRef<HTMLDialogElement>;
+
   books: Book[] = [];
   loading = false;
   loadError = '';
 
-  submitting = false;
-  submitError = '';
-  submitSuccess = '';
+  listError = '';
+  listSuccess = '';
+  addModalOpen = false;
+  addingBook = false;
+  editingBookId: number | null = null;
+  savingEdit = false;
+  deletingBookId: number | null = null;
 
-  readonly form = this.fb.group({
+  readonly editForm = this.fb.group({
     title: ['', [Validators.required, nonBlank]],
     author: ['', [Validators.required, nonBlank]],
     pageCount: [null as number | null, [Validators.required, positiveInteger]],
@@ -48,38 +54,107 @@ export class BooksPage implements OnInit {
     });
   }
 
-  addBook(): void {
-    if (this.submitting) return;
-    const value = this.form.getRawValue();
-    if (this.form.invalid || value.pageCount === null) {
-      this.form.markAllAsTouched();
+  openAddModal(): void {
+    this.addModalOpen = true;
+    this.addBookDialog.nativeElement.showModal();
+  }
+
+  closeAddModal(): void {
+    if (this.addBookDialog.nativeElement.open) {
+      this.addBookDialog.nativeElement.close();
+    }
+  }
+
+  onAddModalClosed(): void {
+    this.addModalOpen = false;
+  }
+
+  preventCloseWhileAdding(event: Event): void {
+    if (this.addingBook) {
+      event.preventDefault();
+    }
+  }
+
+  onBookAdded(book: Book): void {
+    this.closeAddModal();
+    this.listSuccess = `Added "${book.title}" by ${book.author}.`;
+    this.listError = '';
+    this.loadBooks();
+  }
+
+  closeOnBackdrop(event: MouseEvent): void {
+    if (!this.addingBook && event.target === this.addBookDialog.nativeElement) {
+      this.closeAddModal();
+    }
+  }
+
+  startEdit(book: Book): void {
+    this.listError = '';
+    this.listSuccess = '';
+    this.editingBookId = book.id;
+    this.editForm.setValue({
+      title: book.title,
+      author: book.author,
+      pageCount: book.pageCount,
+    });
+  }
+
+  cancelEdit(): void {
+    if (this.savingEdit) return;
+    this.editingBookId = null;
+    this.editForm.reset();
+  }
+
+  saveEdit(book: Book): void {
+    if (this.savingEdit || this.deletingBookId !== null || this.editingBookId !== book.id) return;
+    const value = this.editForm.getRawValue();
+    if (this.editForm.invalid || value.pageCount === null) {
+      this.editForm.markAllAsTouched();
       return;
     }
-    this.submitting = true;
-    this.submitError = '';
-    this.submitSuccess = '';
+
+    this.savingEdit = true;
+    this.listError = '';
+    this.listSuccess = '';
     this.api
-      .addBook({
+      .updateBook(book.id, {
         title: value.title.trim(),
         author: value.author.trim(),
         pageCount: value.pageCount,
       })
       .subscribe({
-        next: (book) => {
-          this.submitSuccess = `Added "${book.title}" by ${book.author}.`;
-          this.submitting = false;
-          this.form.reset();
+        next: (updatedBook) => {
+          this.savingEdit = false;
+          this.editingBookId = null;
+          this.editForm.reset();
+          this.listSuccess = `Updated "${updatedBook.title}".`;
           this.loadBooks();
         },
         error: (err) => {
-          this.submitError = extractApiError(err);
-          this.submitting = false;
+          this.savingEdit = false;
+          this.listError = extractApiError(err);
         },
       });
   }
 
-  isInvalid(controlName: 'title' | 'author' | 'pageCount'): boolean {
-    const control = this.form.controls[controlName];
-    return control.invalid && (control.touched || control.dirty);
+  deleteBook(book: Book): void {
+    if (this.deletingBookId !== null || this.savingEdit) return;
+    if (!window.confirm(`Delete "${book.title}"? This cannot be undone.`)) return;
+
+    this.deletingBookId = book.id;
+    this.listError = '';
+    this.listSuccess = '';
+    this.api.deleteBook(book.id).subscribe({
+      next: () => {
+        this.deletingBookId = null;
+        if (this.editingBookId === book.id) this.cancelEdit();
+        this.listSuccess = `Deleted "${book.title}".`;
+        this.loadBooks();
+      },
+      error: (err) => {
+        this.deletingBookId = null;
+        this.listError = extractApiError(err);
+      },
+    });
   }
 }
