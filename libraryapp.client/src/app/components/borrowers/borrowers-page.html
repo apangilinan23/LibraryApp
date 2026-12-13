@@ -1,0 +1,62 @@
+<h1>Borrowers</h1>
+
+<div class="page-grid">
+  <section class="card" aria-labelledby="add-borrower-heading">
+    <h2 id="add-borrower-heading">Add a borrower</h2>
+
+    <form [formGroup]="form" (ngSubmit)="addBorrower()" novalidate>
+      <div class="field">
+        <label for="borrower-name">Name</label>
+        <input
+          id="borrower-name"
+          type="text"
+          formControlName="name"
+          [attr.aria-invalid]="nameInvalid"
+          aria-describedby="borrower-name-error"
+          autocomplete="name"
+        />
+        <p id="borrower-name-error" class="field-error" *ngIf="nameInvalid">Name is required.</p>
+      </div>
+
+      <button type="submit" class="btn" [disabled]="submitting">
+        {{ submitting ? 'Adding…' : 'Add borrower' }}
+      </button>
+
+      <p class="alert alert-error" role="alert" *ngIf="submitError">{{ submitError }}</p>
+      <p class="alert alert-success" role="status" *ngIf="submitSuccess">{{ submitSuccess }}</p>
+    </form>
+  </section>
+
+  <section class="card" aria-labelledby="borrower-list-heading">
+    <div class="card-header">
+      <h2 id="borrower-list-heading">All borrowers</h2>
+      <button
+        type="button"
+        class="btn btn-secondary"
+        (click)="loadBorrowers()"
+        [disabled]="loading"
+      >
+        Refresh
+      </button>
+    </div>
+
+    <p class="muted" *ngIf="loading" role="status">Loading borrowers…</p>
+    <p class="alert alert-error" role="alert" *ngIf="loadError">{{ loadError }}</p>
+    <p class="muted" *ngIf="!loading && !loadError && borrowers.length === 0">
+      No borrowers yet. Add the first one!
+    </p>
+
+    <table *ngIf="!loading && borrowers.length > 0">
+      <thead>
+        <tr>
+          <th scope="col">Name</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let borrower of borrowers">
+          <td>{{ borrower.name }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+</div>

@@ -1,24 +1,19 @@
-﻿<h1 id="tableLabel">Weather forecast</h1>
-
-<p>This component demonstrates fetching data from the server.</p>
-
-<p *ngIf="!forecasts"><em>Loading... Please refresh once the ASP.NET backend has started. See <a href="https://aka.ms/jspsintegrationangular">https://aka.ms/jspsintegrationangular</a> for more details.</em></p>
-
-<table *ngIf="forecasts">
-    <thead>
-        <tr>
-            <th>Date</th>
-            <th>Temp. (C)</th>
-            <th>Temp. (F)</th>
-            <th>Summary</th>
-        </tr>
-    </thead>
-    <tbody>
-        <tr *ngFor="let forecast of forecasts">
-            <td>{{ forecast.date }}</td>
-            <td>{{ forecast.temperatureC }}</td>
-            <td>{{ forecast.temperatureF }}</td>
-            <td>{{ forecast.summary }}</td>
-        </tr>
-    </tbody>
-</table>
+<a class="skip-link" href="#main-content">Skip to content</a>
+<header class="app-header">
+  <div class="header-inner">
+    <a class="app-brand" routerLink="/books">
+      <span class="brand-mark" aria-hidden="true">L</span>
+      <span>Library<span class="brand-subtitle">A little order. More reading.</span></span>
+    </a>
+    <nav class="app-nav" aria-label="Main navigation">
+      <a routerLink="/books" routerLinkActive="active" ariaCurrentWhenActive="page">Books</a>
+      <a routerLink="/borrowers" routerLinkActive="active" ariaCurrentWhenActive="page">Borrowers</a>
+      <a routerLink="/loans" routerLinkActive="active" ariaCurrentWhenActive="page">Loans</a>
+      <a routerLink="/insights" routerLinkActive="active" ariaCurrentWhenActive="page">Insights</a>
+    </nav>
+  </div>
+</header>
+<main id="main-content" class="app-main" tabindex="-1">
+  <router-outlet></router-outlet>
+</main>
+<footer class="app-footer">Your collection, connected to your library API.</footer>

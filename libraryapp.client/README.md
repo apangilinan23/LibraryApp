@@ -1,59 +1,65 @@
-# LibraryappClient
+# Library client
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 20.3.8.
+Angular + TypeScript frontend for the existing library REST API. All application
+data comes from the API; there is no mock data or loan-list request.
 
-## Development server
+## Run
 
-To start a local development server, run:
+From `libraryapp.client`:
 
-```bash
-ng serve
+```powershell
+npm install
+npm start
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+Start the API at `https://localhost:7294` first. Open
+`https://127.0.0.1:58844`. The existing start script exports the ASP.NET development
+certificate; trust it with `dotnet dev-certs https --trust` if necessary.
 
-## Code scaffolding
+For an HTTP frontend without certificate setup:
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
-
-```bash
-ng generate component component-name
+```powershell
+npx ng serve --host 127.0.0.1
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+Then open `http://127.0.0.1:58844`. Both options use the development proxy.
 
-```bash
-ng generate --help
+## Connect to another API
+
+Requests use `/api/...`. `src/proxy.conf.js` forwards them to the HTTPS API.
+To override its target, set the environment variable before starting the frontend:
+
+```powershell
+$env:LIBRARY_API_URL = 'https://localhost:7294'
+npm start
 ```
 
-## Building
+Restart the dev server after changing the target. The proxy accepts the local
+self-signed API certificate for development only.
 
-To build the project run:
+In production, configure your web server to forward `/api` to the API, or provide
+`API_BASE_URL` in `src/app/app-module.ts` with an absolute API origin. A direct
+cross-origin connection requires the API to allow the frontend origin with CORS.
+The development proxy does not ship with the production build.
 
-```bash
-ng build
+## Features
+
+- Books and borrowers: list, add, and refresh after successful changes.
+- Loans: choose an available book and borrower; keep the returned loan ID.
+  Return using a manually entered loan ID. There is no loan-list endpoint.
+- Insights: most-borrowed books, top borrowers for a date/time range,
+  reading pace by loan ID, and related books by book ID. IDs are hidden in
+  tables; enter a known API book ID for related books. Loan IDs are still
+  shown after borrowing so books can be returned.
+- Dates entered in local time are sent as ISO 8601 UTC timestamps.
+- API validation and ProblemDetails errors are displayed in the relevant section.
+
+Page components live in `src/app/components`, with kebab-case file names.
+The shared REST service is `src/app/library-api.service.ts`.
+
+## Verify
+
+```powershell
+npm run build
+npm test -- --watch=false --browsers=ChromeHeadless
 ```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
