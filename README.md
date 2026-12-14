@@ -17,11 +17,12 @@ Angular client -> HTTP API -> gRPC service -> business logic -> SQL Server
 ## Setup
 1. Install the .NET 10 SDK, Node.js/npm, and SQL Server if not yet installed.
 2. Open Visual Studio Insiders / VS Code. In this setup, I have primarily used Visual Studio Insiders.
+   - Your solution should look look like this
+   - <img width="640" height="629" alt="image" src="https://github.com/user-attachments/assets/a677bbba-6f71-4544-9efa-4af7afccac3c" />
    - If your solution looks like the following, just double click on LibraryApp.slnx to load the actual solution
    - <img width="447" height="311" alt="Screenshot 2026-12-14 094623" src="https://github.com/user-attachments/assets/a9d1b65b-3188-4abb-a0c5-7e4d4491c286" />
 
 4. Set the `LibraryApp` connection string in `LibraryApp.Service\appsettings.json` to your SQL Server instance.
-
 
 5. From the repository root, create the database and install the client dependencies. Please run these one by one.
 
