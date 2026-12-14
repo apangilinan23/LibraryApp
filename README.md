@@ -15,10 +15,12 @@ Angular client -> HTTP API -> gRPC service -> business logic -> SQL Server
 ```
 
 ## Setup
+1. Install the .NET 10 SDK, Node.js/npm, and SQL Server if not yet installed.
+2. Open Visual Studio Insiders / VS Code. In this setup, I have primarily used Visual Studio Insiders.
+3. Set the `LibraryApp` connection string in `LibraryApp.Service\appsettings.json` to your SQL Server instance.
 
-Install the .NET 10 SDK, Node.js/npm, and SQL Server. Set the `LibraryApp` connection string in `LibraryApp.Service\appsettings.json` to your SQL Server instance.
 
-From the repository root, create the database and install the client dependencies:
+4. From the repository root, create the database and install the client dependencies:
 
 ```powershell
 dotnet tool restore
@@ -28,7 +30,7 @@ npm install
 Pop-Location
 ```
 
-Database migrations are not applied automatically at startup. To load optional demo data after creating the database:
+5. Database migrations are not applied automatically at startup. To load optional demo data after creating the database:
 
 ```powershell
 dotnet run --project .\LibraryApp.Service\LibraryApp.Service.csproj -- --seed
@@ -36,7 +38,7 @@ dotnet run --project .\LibraryApp.Service\LibraryApp.Service.csproj -- --seed
 
 ## Run
 
-In Visual Studio, right click `LibraryApp.slnx`, then properties. In **Configure Startup Projects**, select **Multiple startup projects** and set:
+6. In Visual Studio, right click `LibraryApp.slnx`, then properties. In **Configure Startup Projects**, select **Multiple startup projects** and set:
 
 | Project | Action |
 | --- | --- |
