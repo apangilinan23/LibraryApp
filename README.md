@@ -17,13 +17,17 @@ Angular client -> HTTP API -> gRPC service -> business logic -> SQL Server
 ## Setup
 1. Install the .NET 10 SDK, Node.js/npm, and SQL Server if not yet installed.
 2. Open Visual Studio Insiders / VS Code. In this setup, I have primarily used Visual Studio Insiders.
-3. Set the `LibraryApp` connection string in `LibraryApp.Service\appsettings.json` to your SQL Server instance.
+   - If your solution looks like the following, just double click on LibraryApp.slnx to load the actual solution
+   - <img width="447" height="311" alt="Screenshot 2026-12-14 094623" src="https://github.com/user-attachments/assets/a9d1b65b-3188-4abb-a0c5-7e4d4491c286" />
+
+4. Set the `LibraryApp` connection string in `LibraryApp.Service\appsettings.json` to your SQL Server instance.
 
 
-4. From the repository root, create the database and install the client dependencies:
+5. From the repository root, create the database and install the client dependencies. Please run these one by one.
 
 ```powershell
 dotnet tool restore
+dotnet restore .\LibraryApp.Service\LibraryApp.Service.csproj
 dotnet ef database update --project .\LibraryApp.Service\LibraryApp.Service.csproj --startup-project .\LibraryApp.Service\LibraryApp.Service.csproj
 Push-Location .\libraryapp.client
 npm install
@@ -49,7 +53,7 @@ dotnet run --project .\LibraryApp.Service\LibraryApp.Service.csproj -- --seed
 | LibraryApp.Tests | None |
 | WarmUp | None |
 
-Place the service before the server, select the server's **https** launch profile, and press **F5**. Open the client at <https://127.0.0.1:58844> or Swagger at <https://localhost:7294/swagger>. Trust the local HTTPS development certificate if prompted:
+Place the service before the server and the client. Select the server's **https** launch profile, and press **F5**. Open the client at <https://127.0.0.1:58844> and Swagger at <https://localhost:7294/swagger>. Trust the local HTTPS development certificate if prompted:
 
 ```powershell
 dotnet dev-certs https --trust
