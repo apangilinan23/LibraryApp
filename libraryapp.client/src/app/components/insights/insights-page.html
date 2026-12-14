@@ -10,32 +10,6 @@
         <h2 id="top-borrowers-heading">Most active borrowers</h2>
         <p class="muted">Top {{ topBorrowersLimit.value }} readers with the most loans in this period.</p>
       </div>
-      <div class="chart-type-toggle" role="group" aria-label="Chart type">
-        <button
-          type="button"
-          class="icon-button"
-          aria-label="Vertical columns"
-          title="Vertical columns"
-          [attr.aria-pressed]="topBorrowersChartType.value === 'column'"
-          (click)="topBorrowersChartType.setValue('column')"
-        >
-          <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
-            <path d="M3 3v14h14M6 14V9h2v5H6Zm4 0V5h2v9h-2Zm4 0V7h2v7h-2Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
-          </svg>
-        </button>
-        <button
-          type="button"
-          class="icon-button"
-          aria-label="Line graph"
-          title="Line graph"
-          [attr.aria-pressed]="topBorrowersChartType.value === 'line'"
-          (click)="topBorrowersChartType.setValue('line')"
-        >
-          <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
-            <path d="M3 3v14h14M5 13l4-5 4 2 4-6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-        </button>
-      </div>
     </div>
 
     <form class="insight-filter" [formGroup]="topBorrowersForm" (ngSubmit)="loadTopBorrowers()" novalidate>
@@ -67,37 +41,22 @@
       No borrower activity in this time range.
     </p>
 
-    <div
-      class="borrower-chart"
+    <ol
+      class="borrower-chart bar-chart"
+      aria-label="Borrower loan counts in the selected date range"
       *ngIf="!topBorrowersLoading && topBorrowers.length"
     >
-      <div class="borrower-chart-content" [style.min-width.px]="topBorrowers.length * 56">
-        <div class="column-chart" role="list" aria-label="Borrower loan counts in the selected date range">
-          <div class="chart-column" role="listitem" *ngFor="let borrower of topBorrowers">
-            <span class="chart-value">{{ borrower.borrowCount }}</span>
-            <div class="chart-plot">
-              <div
-                class="chart-bar"
-                *ngIf="topBorrowersChartType.value === 'column'"
-                [style.height.%]="borrowerColumnHeight(borrower.borrowCount)"
-                aria-hidden="true"
-              ></div>
-            </div>
-            <span class="chart-label" [title]="borrower.name">{{ borrower.name }}</span>
-          </div>
+      <li class="bar-row" *ngFor="let borrower of topBorrowers; let i = index">
+        <span class="bar-rank" aria-hidden="true">{{ i + 1 }}</span>
+        <span class="bar-label" [title]="borrower.name">{{ borrower.name }}</span>
+        <div class="bar-track" aria-hidden="true">
+          <div class="bar-fill" [style.width.%]="borrowerBarWidth(borrower.borrowCount)"></div>
         </div>
-        <svg
-          class="borrower-line-chart"
-          *ngIf="topBorrowersChartType.value === 'line'"
-          viewBox="0 0 1000 145"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-        >
-          <polyline [attr.points]="borrowerLinePolyline"></polyline>
-          <circle *ngFor="let point of borrowerLinePoints" [attr.cx]="point.x" [attr.cy]="point.y" r="4"></circle>
-        </svg>
-      </div>
-    </div>
+        <span class="bar-value">
+          {{ borrower.borrowCount }} {{ borrower.borrowCount === 1 ? 'loan' : 'loans' }}
+        </span>
+      </li>
+    </ol>
     <div class="insight-limit">
       <label for="top-borrowers-limit">Readers shown</label>
       <select id="top-borrowers-limit" [formControl]="topBorrowersLimit" (change)="loadTopBorrowers()">

@@ -474,47 +474,41 @@ describe('Library client', () => {
     expect(page.topBorrowers[0].name).toBe('Alice');
   });
 
-  it('switches borrower charts without reloading and plots counts including a single or zero result', () => {
+  it('scales borrower bars by the highest loan count', () => {
     const page = TestBed.createComponent(InsightsPage).componentInstance;
     page.topBorrowers = [
       { borrowerId: 1, name: 'Alice', borrowCount: 10 },
       { borrowerId: 2, name: 'Bob', borrowCount: 5 },
       { borrowerId: 3, name: 'Carol', borrowCount: 0 },
     ];
-    expect(page.topBorrowersChartType.value).toBe('column');
-    expect(page.borrowerColumnHeight(5)).toBe(50);
-    page.topBorrowersChartType.setValue('line');
-    expect(page.borrowerLinePoints.map((point) => point.y)).toEqual([5, 72.5, 140]);
-    expect(page.borrowerLinePoints[0].x).toBeCloseTo(1000 / 6);
-    expect(page.borrowerLinePoints[2].x).toBeCloseTo(5000 / 6);
-    expect(page.borrowerLinePolyline.split(' ').length).toBe(3);
+    expect(page.borrowerBarWidth(5)).toBe(50);
     page.topBorrowers = [{ borrowerId: 3, name: 'Carol', borrowCount: 0 }];
-    expect(page.borrowerLinePoints).toEqual([{ x: 500, y: 140 }]);
-    page.topBorrowers = [];
-    expect(page.borrowerLinePolyline).toBe('');
-    http.expectNone((request) => request.url.includes('top-borrowers'));
+    expect(page.borrowerBarWidth(0)).toBe(0);
   });
 
-  it('switches borrower chart types with accessible icon buttons', () => {
+  it('shows ranked horizontal borrower bars without a chart-type toggle', () => {
     const fixture = TestBed.createComponent(InsightsPage);
-    spyOn(fixture.componentInstance, 'ngOnInit');
-    fixture.componentInstance.topBorrowers = [{ borrowerId: 1, name: 'Alice', borrowCount: 3 }];
+    fixture.detectChanges();
+    http
+      .expectOne((req) => req.url === '/api/insights/top-borrowers')
+      .flush([
+        { borrowerId: 1, name: 'Alice', borrowCount: 3 },
+        { borrowerId: 2, name: 'Bob', borrowCount: 1 },
+      ]);
+    http.expectOne('/api/loans').flush([]);
+    http.expectOne('/api/borrowers').flush([]);
+    http.expectOne((req) => req.url === '/api/insights/most-borrowed-books').flush([]);
     fixture.detectChanges();
     const element: HTMLElement = fixture.nativeElement;
-    const columns = element.querySelector<HTMLButtonElement>('button[aria-label="Vertical columns"]')!;
-    const line = element.querySelector<HTMLButtonElement>('button[aria-label="Line graph"]')!;
-    expect(columns.getAttribute('aria-pressed')).toBe('true');
-    expect(element.querySelector('.borrower-chart .chart-bar')).not.toBeNull();
-    line.click();
-    fixture.detectChanges();
-    expect(line.getAttribute('aria-pressed')).toBe('true');
-    expect(columns.getAttribute('aria-pressed')).toBe('false');
-    expect(element.querySelector('.borrower-line-chart')).not.toBeNull();
-    expect(element.querySelector('.borrower-chart .chart-bar')).toBeNull();
-    columns.click();
-    fixture.detectChanges();
+    const rows = element.querySelectorAll('.borrower-chart .bar-row');
+    expect(rows.length).toBe(2);
+    expect(rows[0].querySelector('.bar-rank')?.textContent?.trim()).toBe('1');
+    expect(rows[0].querySelector('.bar-value')?.textContent?.trim()).toBe('3 loans');
+    expect((rows[0].querySelector('.bar-fill') as HTMLElement).style.width).toBe('100%');
+    expect(rows[1].querySelector('.bar-rank')?.textContent?.trim()).toBe('2');
+    expect(rows[1].querySelector('.bar-value')?.textContent?.trim()).toBe('1 loan');
     expect(element.querySelector('.borrower-line-chart')).toBeNull();
-    expect(element.querySelector('.borrower-chart .chart-bar')).not.toBeNull();
+    expect(element.querySelector('[aria-label="Chart type"]')).toBeNull();
   });
 
   it('ranks fastest readers using average pages per day from returned loans only', () => {

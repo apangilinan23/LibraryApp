@@ -53,7 +53,6 @@ export class InsightsPage implements OnInit {
   topBorrowersLoaded = false;
   readonly readerLimits = [5, 10, 20];
   readonly topBorrowersLimit = this.fb.control(10);
-  readonly topBorrowersChartType = this.fb.control<'column' | 'line'>('column');
   readonly topBorrowersForm = this.fb.group(
     {
       from: [this.defaultFromDate(), [Validators.required, validTimestamp]],
@@ -194,20 +193,9 @@ export class InsightsPage implements OnInit {
     });
   }
 
-  borrowerColumnHeight(borrowCount: number): number {
+  borrowerBarWidth(borrowCount: number): number {
     const max = Math.max(...this.topBorrowers.map((borrower) => borrower.borrowCount), 0);
     return max > 0 ? (borrowCount / max) * 100 : 0;
-  }
-
-  get borrowerLinePoints(): { x: number; y: number }[] {
-    return this.topBorrowers.map((borrower, index) => ({
-      x: ((index + 0.5) / this.topBorrowers.length) * 1000,
-      y: 140 - this.borrowerColumnHeight(borrower.borrowCount) * 1.35,
-    }));
-  }
-
-  get borrowerLinePolyline(): string {
-    return this.borrowerLinePoints.map((point) => `${point.x},${point.y}`).join(' ');
   }
 
   readerColumnHeight(pagesPerDay: number): number {

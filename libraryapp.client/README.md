@@ -57,9 +57,7 @@ The app opens on the Insights dashboard. Unknown URLs also redirect to Insights.
   readers ranked by average pages per day across returned loans, and a pie chart
   showing borrowing shares among the ten most-borrowed books.
   Both reader charts have a bottom dropdown for Top 5, Top 10 (default), or Top 20.
-  Most active borrowers uses two side-by-side icon buttons in its upper-right corner to switch between
-  vertical columns (default) and a line graph
-  connecting borrower counts in ranking order (not a time series).
+  Most active borrowers is shown as a vertical column chart.
 - Loan dates are sent as ISO 8601 UTC timestamps corresponding to local midnight.
   The return date must be later than the borrowed date.
 - API validation and ProblemDetails errors are displayed in the relevant section.
