@@ -36,7 +36,7 @@ dotnet run --project .\LibraryApp.Service\LibraryApp.Service.csproj -- --seed
 
 ## Run
 
-In Visual Studio, right click `LibraryApp.slnx`. then properties. In **Configure Startup Projects**, select **Multiple startup projects** and set:
+In Visual Studio, right click `LibraryApp.slnx`, then properties. In **Configure Startup Projects**, select **Multiple startup projects** and set:
 
 | Project | Action |
 | --- | --- |
