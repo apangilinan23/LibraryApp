@@ -2,7 +2,8 @@
 .app-header { background: #fff; border-bottom: 1px solid #e2e8e4; }
 .header-inner { max-width: 1200px; margin: auto; padding: 24px 28px; display: flex; justify-content: space-between; align-items: center; gap: 24px; flex-wrap: wrap; }
 .app-brand { display: flex; align-items: center; gap: 12px; color: #183e32; text-decoration: none; font-family: Georgia, serif; font-size: 28px; font-weight: bold; }
-.brand-mark { display: grid; place-items: center; width: 44px; height: 48px; background: #234d3e; color: white; border-radius: 6px 14px 14px 6px; font-size: 28px; }
+.brand-mark { display: grid; place-items: center; width: 44px; height: 48px; background: #234d3e; color: white; border-radius: 6px 14px 14px 6px; }
+.brand-mark svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .brand-subtitle { display: block; margin-top: 3px; font: 12px system-ui, sans-serif; color: #65756d; }
 .app-nav { display: flex; gap: 6px; flex-wrap: wrap; }
 .app-nav a { padding: 10px 16px; border-radius: 7px; text-decoration: none; color: #495c52; font-size: 14px; font-weight: 600; }

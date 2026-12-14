@@ -7,10 +7,10 @@ import { InsightsPage } from './components/insights/insights-page';
 
 const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'insights' },
-  { path: 'books', component: BooksPage, title: 'Books | Library' },
-  { path: 'borrowers', component: BorrowersPage, title: 'Borrowers | Library' },
-  { path: 'loans', component: LoansPage, title: 'Loans | Library' },
-  { path: 'insights', component: InsightsPage, title: 'Insights | Library' },
+  { path: 'books', component: BooksPage, title: 'Books | Shelf Esteem' },
+  { path: 'borrowers', component: BorrowersPage, title: 'Borrowers | Shelf Esteem' },
+  { path: 'loans', component: LoansPage, title: 'Loans | Shelf Esteem' },
+  { path: 'insights', component: InsightsPage, title: 'Insights | Shelf Esteem' },
   { path: '**', redirectTo: 'insights' },
 ];
 
