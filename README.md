@@ -43,7 +43,7 @@ dotnet run --project .\LibraryApp.Service\LibraryApp.Service.csproj -- --seed
 
 ## Run
 
-6. In Visual Studio, right click `LibraryApp.slnx`, then properties. In **Configure Startup Projects**, select **Multiple startup projects** and set:
+6. In Visual Studio, right click your solution then properties. In **Configure Startup Projects**, select **Multiple startup projects** and set:
 
 | Project | Action |
 | --- | --- |
@@ -54,11 +54,15 @@ dotnet run --project .\LibraryApp.Service\LibraryApp.Service.csproj -- --seed
 | LibraryApp.Tests | None |
 | WarmUp | None |
 
-Place the service before the server and the client. Select the server's **https** launch profile, and press **F5**. Open the client at <https://127.0.0.1:58844> and Swagger at <https://localhost:7294/swagger>. Trust the local HTTPS development certificate if prompted:
-
+Hit **F5**. Client should reside in <https://127.0.0.1:58844> and Swagger at <https://localhost:7294/swagger> while gRPC service is in <https://localhost:5196>. Trust the local HTTPS development certificate if prompted:
 ```powershell
 dotnet dev-certs https --trust
 ```
+
+- <img width="1267" height="948" alt="image" src="https://github.com/user-attachments/assets/39173562-4067-48d2-a2b2-2d7b173a69fa" />
+- If you encounter errors on the landing page, just try to refresh and make sure gRPC and server applications are up.
+
+
 
 Alternatively, run each project in a separate terminal from the repository root.
 
