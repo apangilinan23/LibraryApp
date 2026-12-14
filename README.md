@@ -24,7 +24,7 @@ Angular client -> HTTP API -> gRPC service -> business logic -> SQL Server
 
 4. Set the `LibraryApp` connection string in `LibraryApp.Service\appsettings.json` to your SQL Server instance.
 
-5. From the repository root, create the database and install the client dependencies. Please run these one by one.
+5. From the repository root, open a terminal or use VS' built in terminal and create the database and install the client dependencies. Please run these one by one.
 
 ```powershell
 dotnet tool restore
