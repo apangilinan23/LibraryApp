@@ -3,7 +3,7 @@ import { NonNullableFormBuilder, Validators } from '@angular/forms';
 
 import { extractApiError } from '../../api-error';
 import { nonBlank, positiveInteger } from '../../form-validators';
-import { LibraryApiService } from '../../library-api.service';
+import { BooksService } from '../../books-service';
 import { Book } from '../../models';
 
 type BookSortColumn = 'title' | 'author' | 'pageCount' | 'isAvailable';
@@ -14,7 +14,7 @@ type BookSortColumn = 'title' | 'author' | 'pageCount' | 'isAvailable';
   standalone: false,
 })
 export class BooksPage implements OnInit {
-  private readonly api = inject(LibraryApiService);
+  private readonly bookService = inject(BooksService);
   private readonly fb = inject(NonNullableFormBuilder);
 
   @ViewChild('addBookDialog', { static: true }) private addBookDialog!: ElementRef<HTMLDialogElement>;
@@ -52,7 +52,7 @@ export class BooksPage implements OnInit {
   loadBooks(): void {
     this.loading = true;
     this.loadError = '';
-    this.api.getBooks().subscribe({
+    this.bookService.getBooks().subscribe({
       next: (books) => {
         this.books = this.sortBooks(books);
         this.loading = false;
@@ -152,7 +152,7 @@ export class BooksPage implements OnInit {
     this.savingEdit = true;
     this.listError = '';
     this.listSuccess = '';
-    this.api
+    this.bookService
       .updateBook(book.id, {
         title: value.title.trim(),
         author: value.author.trim(),
@@ -180,7 +180,7 @@ export class BooksPage implements OnInit {
     this.deletingBookId = book.id;
     this.listError = '';
     this.listSuccess = '';
-    this.api.deleteBook(book.id).subscribe({
+    this.bookService.deleteBook(book.id).subscribe({
       next: () => {
         this.deletingBookId = null;
         if (this.editingBookId === book.id) this.cancelEdit();

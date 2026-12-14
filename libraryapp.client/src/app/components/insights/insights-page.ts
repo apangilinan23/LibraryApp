@@ -4,8 +4,10 @@ import { from, of } from 'rxjs';
 import { map, mergeMap, switchMap, toArray } from 'rxjs/operators';
 
 import { extractApiError } from '../../api-error';
+import { BorrowerService } from '../../borrower-service';
 import { toDateTimeLocalValue } from '../../date-utils';
-import { LibraryApiService } from '../../library-api.service';
+import { InsightsService } from '../../insights-service';
+import { LoansService } from '../../loans-service';
 import { Loan, MostBorrowedBook, ReadingPace, TopBorrower } from '../../models';
 import { validTimestamp } from '../../form-validators';
 
@@ -28,7 +30,9 @@ function dateRangeValidator(group: AbstractControl): ValidationErrors | null {
   standalone: false,
 })
 export class InsightsPage implements OnInit {
-  private readonly api = inject(LibraryApiService);
+  private readonly borrowerService = inject(BorrowerService);
+  private readonly insightsService = inject(InsightsService);
+  private readonly loansService = inject(LoansService);
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly chartColors = [
     '#234d3e',
@@ -95,7 +99,7 @@ export class InsightsPage implements OnInit {
     this.topBorrowersError = '';
     this.topBorrowers = [];
     this.topBorrowersLoaded = false;
-    this.api
+    this.insightsService
       .getTopBorrowers(from.toISOString(), to.toISOString(), this.topBorrowersLimit.value)
       .subscribe({
         next: (result) => {
@@ -119,16 +123,16 @@ export class InsightsPage implements OnInit {
     this.fastestReaders = [];
     this.fastestReadersLoaded = false;
 
-    this.api
+    this.loansService
       .getLoans()
       .pipe(
         switchMap((loans) => {
           const completedLoans: Loan[] = loans.filter((loan) => loan.returnedAt !== null);
-          return this.api.getBorrowers().pipe(
+          return this.borrowerService.getBorrowers().pipe(
             switchMap((borrowers) =>
               (completedLoans.length
                 ? from(completedLoans).pipe(
-                    mergeMap((loan) => this.api.getReadingPace(loan.id), 4),
+                    mergeMap((loan) => this.insightsService.getReadingPace(loan.id), 4),
                     toArray(),
                   )
                 : of([] as ReadingPace[])
@@ -177,7 +181,7 @@ export class InsightsPage implements OnInit {
     this.borrowingPatternsError = '';
     this.borrowingPatterns = [];
     this.borrowingPatternsLoaded = false;
-    this.api.getMostBorrowedBooks(10).subscribe({
+    this.insightsService.getMostBorrowedBooks(10).subscribe({
       next: (result) => {
         this.borrowingPatterns = result;
         this.borrowingPatternsLoaded = true;

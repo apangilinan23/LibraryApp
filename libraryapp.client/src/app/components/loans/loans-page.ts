@@ -8,8 +8,10 @@ import {
 import { forkJoin } from 'rxjs';
 
 import { extractApiError } from '../../api-error';
+import { BooksService } from '../../books-service';
+import { BorrowerService } from '../../borrower-service';
 import { toDateTimeLocalValue, toIsoTimestamp } from '../../date-utils';
-import { LibraryApiService } from '../../library-api.service';
+import { LoansService } from '../../loans-service';
 import { Book, Borrower, Loan } from '../../models';
 import { positiveInteger, validTimestamp } from '../../form-validators';
 
@@ -19,7 +21,9 @@ import { positiveInteger, validTimestamp } from '../../form-validators';
   standalone: false,
 })
 export class LoansPage implements OnInit {
-  private readonly api = inject(LibraryApiService);
+  private readonly booksService = inject(BooksService);
+  private readonly borrowerService = inject(BorrowerService);
+  private readonly loansService = inject(LoansService);
   private readonly fb = inject(NonNullableFormBuilder);
 
   books: Book[] = [];
@@ -57,9 +61,9 @@ export class LoansPage implements OnInit {
     this.loading = true;
     this.loadError = '';
     forkJoin({
-      books: this.api.getBooks(),
-      borrowers: this.api.getBorrowers(),
-      loans: this.api.getLoans(),
+      books: this.booksService.getBooks(),
+      borrowers: this.borrowerService.getBorrowers(),
+      loans: this.loansService.getLoans(),
     }).subscribe({
       next: ({ books, borrowers, loans }) => {
         this.books = books;
@@ -85,7 +89,7 @@ export class LoansPage implements OnInit {
     this.borrowing = true;
     this.borrowError = '';
     this.createdLoan = null;
-    this.api
+    this.loansService
       .borrowBook({
         bookId: Number(value.bookId),
         borrowerId: Number(value.borrowerId),
@@ -128,7 +132,7 @@ export class LoansPage implements OnInit {
     this.returning = true;
     this.returnError = '';
     this.returnedLoan = null;
-    this.api
+    this.loansService
       .returnBook(loan.id, { returnedAt: toIsoTimestamp(value.returnedAt) })
       .subscribe({
         next: (loan) => {

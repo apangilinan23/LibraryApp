@@ -2,7 +2,7 @@ import { Component, ElementRef, OnInit, ViewChild, inject } from '@angular/core'
 import { NonNullableFormBuilder, Validators } from '@angular/forms';
 
 import { extractApiError } from '../../api-error';
-import { LibraryApiService } from '../../library-api.service';
+import { BorrowerService } from '../../borrower-service';
 import { Borrower } from '../../models';
 import { nonBlank } from '../../form-validators';
 
@@ -12,7 +12,7 @@ import { nonBlank } from '../../form-validators';
   standalone: false,
 })
 export class BorrowersPage implements OnInit {
-  private readonly api = inject(LibraryApiService);
+  private readonly borrowerService = inject(BorrowerService);
   private readonly fb = inject(NonNullableFormBuilder);
 
   @ViewChild('addBorrowerDialog', { static: true }) private addBorrowerDialog!: ElementRef<HTMLDialogElement>;
@@ -41,7 +41,7 @@ export class BorrowersPage implements OnInit {
   loadBorrowers(): void {
     this.loading = true;
     this.loadError = '';
-    this.api.getBorrowers().subscribe({
+    this.borrowerService.getBorrowers().subscribe({
       next: (borrowers) => {
         this.borrowers = this.sortBorrowers(borrowers);
         this.loading = false;
@@ -125,7 +125,7 @@ export class BorrowersPage implements OnInit {
     this.savingEdit = true;
     this.listError = '';
     this.listSuccess = '';
-    this.api.updateBorrower(borrower.id, { name: this.editForm.getRawValue().name.trim() }).subscribe({
+    this.borrowerService.updateBorrower(borrower.id, { name: this.editForm.getRawValue().name.trim() }).subscribe({
       next: (updatedBorrower) => {
         this.savingEdit = false;
         this.editingBorrowerId = null;
@@ -147,7 +147,7 @@ export class BorrowersPage implements OnInit {
     this.deletingBorrowerId = borrower.id;
     this.listError = '';
     this.listSuccess = '';
-    this.api.deleteBorrower(borrower.id).subscribe({
+    this.borrowerService.deleteBorrower(borrower.id).subscribe({
       next: () => {
         this.deletingBorrowerId = null;
         if (this.editingBorrowerId === borrower.id) this.cancelEdit();

@@ -2,7 +2,7 @@ import { Component, EventEmitter, Output, inject } from '@angular/core';
 import { NonNullableFormBuilder, Validators } from '@angular/forms';
 
 import { extractApiError } from '../../api-error';
-import { LibraryApiService } from '../../library-api.service';
+import { BorrowerService } from '../../borrower-service';
 import { Borrower } from '../../models';
 import { nonBlank } from '../../form-validators';
 
@@ -12,7 +12,7 @@ import { nonBlank } from '../../form-validators';
   standalone: false,
 })
 export class AddBorrowerComponent {
-  private readonly api = inject(LibraryApiService);
+  private readonly borrowerService = inject(BorrowerService);
   private readonly fb = inject(NonNullableFormBuilder);
 
   @Output() added = new EventEmitter<Borrower>();
@@ -36,7 +36,7 @@ export class AddBorrowerComponent {
     this.submitting = true;
     this.busyChange.emit(true);
     this.submitError = '';
-    this.api.addBorrower({ name: this.form.getRawValue().name.trim() }).subscribe({
+    this.borrowerService.addBorrower({ name: this.form.getRawValue().name.trim() }).subscribe({
       next: (borrower) => {
         this.submitting = false;
         this.busyChange.emit(false);

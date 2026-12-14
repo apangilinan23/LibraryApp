@@ -2,7 +2,7 @@ import { Component, EventEmitter, Output, inject } from '@angular/core';
 import { NonNullableFormBuilder, Validators } from '@angular/forms';
 
 import { extractApiError } from '../../api-error';
-import { LibraryApiService } from '../../library-api.service';
+import { BooksService } from '../../books-service';
 import { Book } from '../../models';
 import { nonBlank, positiveInteger } from '../../form-validators';
 
@@ -12,7 +12,7 @@ import { nonBlank, positiveInteger } from '../../form-validators';
   standalone: false,
 })
 export class AddBookComponent {
-  private readonly api = inject(LibraryApiService);
+  private readonly bookService = inject(BooksService);
   private readonly fb = inject(NonNullableFormBuilder);
 
   @Output() added = new EventEmitter<Book>();
@@ -39,7 +39,7 @@ export class AddBookComponent {
     this.submitting = true;
     this.busyChange.emit(true);
     this.submitError = '';
-    this.api
+    this.bookService
       .addBook({
         title: value.title.trim(),
         author: value.author.trim(),
