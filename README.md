@@ -36,7 +36,18 @@ dotnet run --project .\LibraryApp.Service\LibraryApp.Service.csproj -- --seed
 
 ## Run
 
-Open `LibraryApp.slnx` in Visual Studio and press **F5**. The startup profile starts **LibraryApp.Service**, **LibraryApp.Server**, and **libraryapp.client**. The client opens at <https://127.0.0.1:58844>; Swagger is at <https://localhost:7294/swagger>. Trust the local HTTPS development certificate if prompted:
+Open `LibraryApp.slnx` in Visual Studio. In **Configure Startup Projects**, select **Multiple startup projects** and set:
+
+| Project | Action |
+| --- | --- |
+| LibraryApp.Service | Start |
+| LibraryApp.Server | Start |
+| libraryapp.client | Start |
+| LibraryApp.Contracts | None |
+| LibraryApp.Tests | None |
+| WarmUp | None |
+
+Place the service before the server, select the server's **https** launch profile, and press **F5**. Open the client at <https://127.0.0.1:58844> or Swagger at <https://localhost:7294/swagger>. Trust the local HTTPS development certificate if prompted:
 
 ```powershell
 dotnet dev-certs https --trust
