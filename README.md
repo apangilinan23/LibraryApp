@@ -8,7 +8,7 @@ A library management app with an Angular client, an HTTP API, and a gRPC service
 - **LibraryApp.Server**: ASP.NET Core HTTP API and Swagger; forwards requests to the service.
 - **LibraryApp.Service**: gRPC host containing business logic and SQL Server persistence.
 - **LibraryApp.Contracts**: shared protobuf and gRPC contracts.
-- **LibraryApp.Tests**: unit tests.
+- **LibraryApp.Tests**: unit, functional, integration, and system tests.
 
 ```text
 Angular client -> HTTP API -> gRPC service -> business logic -> SQL Server
@@ -88,5 +88,34 @@ Pop-Location
 ```powershell
 dotnet test .\LibraryApp.Tests\LibraryApp.Tests.csproj
 ```
+
+Tests are tagged by category, so each level can be run on its own:
+
+| Category | What it covers | Needs SQL Server |
+| --- | --- | --- |
+| `Unit` | Business services, gRPC service, controllers, mappers and error handlers, with dependencies mocked | No |
+| `Functional` | The real HTTP pipeline (routing, model validation, ProblemDetails) with the gRPC client mocked | No |
+| `Integration` | The EF Core repository and insight queries against a real, migrated SQL Server database | Yes |
+| `System` | Complete user flows: HTTP API → gRPC → service → SQL Server, using both hosts' real startup | Yes |
+
+```powershell
+# No database required
+dotnet test .\LibraryApp.Tests\LibraryApp.Tests.csproj --filter "Category=Unit|Category=Functional"
+```
+
+```powershell
+# SQL Server required
+dotnet test .\LibraryApp.Tests\LibraryApp.Tests.csproj --filter "Category=Integration|Category=System"
+```
+
+The system tests start the real `LibraryApp.Server` and `LibraryApp.Service` hosts in memory with `WebApplicationFactory`. Only the database connection (pointed at an isolated test database) and the API's gRPC transport (an in-memory handler instead of a network port) are replaced.
+
+### SQL Server test prerequisites
+
+- A reachable SQL Server instance is required. The portable local SQL Express default is `.\SQLEXPRESS` using Windows authentication.
+- Override the test server with `LIBRARYAPP_TEST_SQLSERVER` (for example, `Server=.\SQLEXPRESS;Trusted_Connection=True;TrustServerCertificate=True`).
+- The test runner needs permission to create and drop databases on that server.
+- Every test database is created with a generated name beginning with `LibraryApp_Test_`; the suite only creates, migrates, and drops its own generated database. It never modifies application databases or any database outside this prefix.
+- SQL Server integration/system tests fail with a clear connection or migration error when infrastructure is unavailable; they are not skipped or silently passed.
 
 See [libraryapp.client/README.md](./libraryapp.client/README.md) for client details.
