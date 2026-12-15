@@ -27,9 +27,6 @@ Angular client -> HTTP API -> gRPC service -> business logic -> SQL Server
 > **What I would consider at larger scale:** [gRPC JSON transcoding](https://learn.microsoft.com/aspnet/core/grpc/json-transcoding) (`Microsoft.AspNetCore.Grpc.JsonTranscoding` with `Microsoft.AspNetCore.Grpc.Swagger`) would expose the gRPC service as REST with Swagger and remove the controllers and DTOs, at the cost of less control over the HTTP shape. Alternatively, a compile-time mapper such as Mapperly would remove the hand-written mapping code.
 
 ## Setup
-
-If you have cloned the `docker_setup` branch and completed the prerequisites, skip to step 5.
-
 1. Install the .NET 10 SDK, Node.js/npm, and Docker Desktop with Linux containers.
 2. Clone this repository and check out the `docker_setup` branch.
 3. Open `LibraryApp.slnx` in Visual Studio.
