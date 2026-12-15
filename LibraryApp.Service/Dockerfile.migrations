@@ -1,0 +1,13 @@
+FROM mcr.microsoft.com/dotnet/sdk:10.0
+
+WORKDIR /src
+COPY .config/dotnet-tools.json .config/
+COPY LibraryApp.Contracts/LibraryApp.Contracts.csproj LibraryApp.Contracts/
+COPY LibraryApp.Service/LibraryApp.Service.csproj LibraryApp.Service/
+RUN dotnet tool restore && dotnet restore LibraryApp.Service/LibraryApp.Service.csproj
+
+COPY LibraryApp.Contracts/ LibraryApp.Contracts/
+COPY LibraryApp.Service/ LibraryApp.Service/
+RUN dotnet build LibraryApp.Service/LibraryApp.Service.csproj --configuration Release --no-restore
+
+ENTRYPOINT ["dotnet", "ef", "database", "update", "--project", "LibraryApp.Service/LibraryApp.Service.csproj", "--startup-project", "LibraryApp.Service/LibraryApp.Service.csproj", "--configuration", "Release", "--no-build"]

@@ -26,28 +26,40 @@ Angular client -> HTTP API -> gRPC service -> business logic -> SQL Server
 >
 > **What I would consider at larger scale:** [gRPC JSON transcoding](https://learn.microsoft.com/aspnet/core/grpc/json-transcoding) (`Microsoft.AspNetCore.Grpc.JsonTranscoding` with `Microsoft.AspNetCore.Grpc.Swagger`) would expose the gRPC service as REST with Swagger and remove the controllers and DTOs, at the cost of less control over the HTTP shape. Alternatively, a compile-time mapper such as Mapperly would remove the hand-written mapping code.
 
-## Setup (Did not go with docker to avoid additional env changes for a small app/db)
-1. Install the .NET 10 SDK, Node.js/npm, and SQL Server if not yet installed.
-2. Open Visual Studio Insiders / VS Code. In this setup, I have primarily used Visual Studio Insiders.
-   - Your solution should look look like this
+## Setup
+
+If you have cloned the `docker_setup` branch and completed the prerequisites, skip to step 5.
+
+1. Install the .NET 10 SDK, Node.js/npm, and either SQL Server or Docker Desktop with Linux containers. Docker is optional.
+2. Clone this repository and check out the `docker_setup` branch.
+3. Open `LibraryApp.slnx` in Visual Studio.
+   - Your solution should look like this:
    - <img width="640" height="629" alt="image" src="https://github.com/user-attachments/assets/a677bbba-6f71-4544-9efa-4af7afccac3c" />
-   - If your solution looks like the following, just double click on LibraryApp.slnx to load the actual solution
+   - If your solution looks like the following, double-click `LibraryApp.slnx` to load the actual solution:
    - <img width="447" height="311" alt="Screenshot 2026-12-14 094623" src="https://github.com/user-attachments/assets/a9d1b65b-3188-4abb-a0c5-7e4d4491c286" />
+4. Open a PowerShell terminal at the repository root. Start Docker Desktop if using Docker.
+5. Set up the database using **one** of these options:
 
-4. Set the `LibraryApp` connection string in `LibraryApp.Service\appsettings.json` to your SQL Server instance.
+   - **Docker (optional):** Follow the [Docker database setup](docker/README.md), then continue to step 6.
+   - **Local SQL Server:** Set the `LibraryApp` connection string in `LibraryApp.Service\appsettings.json` to your SQL Server instance, then run:
 
-5. From the repository root, open a terminal or use VS' built in terminal and create the database and install the client dependencies. Please run these one by one.
+     ```powershell
+     dotnet tool restore
+     dotnet restore .\LibraryApp.Service\LibraryApp.Service.csproj
+     dotnet ef database update --project .\LibraryApp.Service\LibraryApp.Service.csproj --startup-project .\LibraryApp.Service\LibraryApp.Service.csproj
+     ```
+
+     In Development, a connection string previously stored in user secrets or an environment variable takes precedence over `appsettings.json`.
+
+6. Install the client dependencies:
 
 ```powershell
-dotnet tool restore
-dotnet restore .\LibraryApp.Service\LibraryApp.Service.csproj
-dotnet ef database update --project .\LibraryApp.Service\LibraryApp.Service.csproj --startup-project .\LibraryApp.Service\LibraryApp.Service.csproj
 Push-Location .\libraryapp.client
 npm install
 Pop-Location
 ```
 
-5. Database migrations are not applied automatically at startup. To load optional demo data after creating the database:
+7. Optionally, load demo data into the migrated database:
 
 ```powershell
 dotnet run --project .\LibraryApp.Service\LibraryApp.Service.csproj -- --seed
@@ -55,7 +67,7 @@ dotnet run --project .\LibraryApp.Service\LibraryApp.Service.csproj -- --seed
 
 ## Run
 
-6. In Visual Studio, right click your solution then properties. In **Configure Startup Projects**, select **Multiple startup projects** and set:
+In Visual Studio, right click your solution then properties. In **Configure Startup Projects**, select **Multiple startup projects** and set:
 
 | Project | Action |
 | --- | --- |
@@ -124,12 +136,7 @@ The system tests start the real `LibraryApp.Server` and `LibraryApp.Service` hos
 
 ### SQL Server test prerequisites
 
-- A reachable SQL Server instance is required. The portable local SQL Express default is `.\SQLEXPRESS` using Windows authentication.
-- Override the test server with `LIBRARYAPP_TEST_SQLSERVER` (for example, `Server=.\SQLEXPRESS;Trusted_Connection=True;TrustServerCertificate=True`).
-- The test runner needs permission to create and drop databases on that server.
-- Every test database is created with a generated name beginning with `LibraryApp_Test_`; the suite only creates, migrates, and drops its own generated database. It never modifies application databases or any database outside this prefix.
-- SQL Server integration/system tests fail with a clear connection or migration error when infrastructure is unavailable; they are not skipped or silently passed.
-
+The integration and system tests require a reachable SQL Server and permission to create and drop databases. Follow the [Docker test instructions](docker/README.md#run-database-tests) to use the container. Without `LIBRARYAPP_TEST_SQLSERVER`, tests use local SQL Express (`.\SQLEXPRESS`) with Windows authentication.
 
 ## Other notes
 - The WarmUp exercise is also included in the solution as a Windows Form application.
