@@ -16,7 +16,7 @@ Angular client -> HTTP API -> gRPC service -> business logic -> SQL Server
 
 ## Design decisions and trade-offs
 
-**REST at the edge, gRPC internally.** The assignment asks for HTTP API endpoints and makes gRPC mandatory for internal communication. The client-facing API is therefore REST (`LibraryApp.Server`), and every call is forwarded over gRPC to the service layer (`LibraryApp.Service`), which owns the business logic and data access. This was a deliberate choice over having clients call gRPC directly:
+**REST for clients, gRPC internally.** The assignment asks for HTTP API endpoints and makes gRPC mandatory for internal communication. The client-facing API is therefore REST (`LibraryApp.Server`), and every call is forwarded over gRPC to the service layer (`LibraryApp.Service`), which owns the business logic and data access. This was a deliberate choice over having clients call gRPC directly:
 
 - Browsers cannot call gRPC natively; a pure-gRPC design would require gRPC-Web on the service and a generated gRPC-Web client in Angular.
 - REST is easy to consume from any tool, and Swagger makes every endpoint discoverable and testable without gRPC tooling.
