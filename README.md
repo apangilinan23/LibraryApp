@@ -14,6 +14,18 @@ A simple library management app built with .NET, Angular, and SQL featuring a RE
 Angular client -> HTTP API -> gRPC service -> business logic -> SQL Server
 ```
 
+## Design decisions and trade-offs
+
+**REST at the edge, gRPC internally.** The assignment asks for HTTP API endpoints and makes gRPC mandatory for internal communication. The client-facing API is therefore REST (`LibraryApp.Server`), and every call is forwarded over gRPC to the service layer (`LibraryApp.Service`), which owns the business logic and data access. This was a deliberate choice over having clients call gRPC directly:
+
+- Browsers cannot call gRPC natively; a pure-gRPC design would require gRPC-Web on the service and a generated gRPC-Web client in Angular.
+- REST is easy to consume from any tool, and Swagger makes every endpoint discoverable and testable without gRPC tooling.
+- The client-facing HTTP contract is separate from the internal gRPC contract, so each can change independently. The API owns REST conventions (201/404/409 status codes, ProblemDetails errors, query validation), and gRPC status codes are translated at the boundary.
+
+> **Disclaimer — the cost of this approach.** Each operation is defined more than once: a `.proto` message, a REST request/response DTO, and a domain model, with hand-written mapping at both boundaries. Adding a field (for example, an ISBN) touches the proto, the DTOs, both mappings, and the entity. There is also an extra network hop per request. For an app of this size the duplication is the main maintenance drawback, and the extra hop is negligible.
+>
+> **What I would consider at larger scale:** [gRPC JSON transcoding](https://learn.microsoft.com/aspnet/core/grpc/json-transcoding) (`Microsoft.AspNetCore.Grpc.JsonTranscoding` with `Microsoft.AspNetCore.Grpc.Swagger`) would expose the gRPC service as REST with Swagger and remove the controllers and DTOs, at the cost of less control over the HTTP shape. Alternatively, a compile-time mapper such as Mapperly would remove the hand-written mapping code.
+
 ## Setup (Did not go with docker to avoid additional env changes for a small app/db)
 1. Install the .NET 10 SDK, Node.js/npm, and SQL Server if not yet installed.
 2. Open Visual Studio Insiders / VS Code. In this setup, I have primarily used Visual Studio Insiders.
