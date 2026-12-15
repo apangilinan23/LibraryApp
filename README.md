@@ -89,7 +89,6 @@ Pop-Location
 dotnet test .\LibraryApp.Tests\LibraryApp.Tests.csproj
 ```
 
-<<<<<<< HEAD
 Tests are tagged by category, so each level can be run on its own:
 
 | Category | What it covers | Needs SQL Server |
@@ -118,10 +117,9 @@ The system tests start the real `LibraryApp.Server` and `LibraryApp.Service` hos
 - The test runner needs permission to create and drop databases on that server.
 - Every test database is created with a generated name beginning with `LibraryApp_Test_`; the suite only creates, migrates, and drops its own generated database. It never modifies application databases or any database outside this prefix.
 - SQL Server integration/system tests fail with a clear connection or migration error when infrastructure is unavailable; they are not skipped or silently passed.
-=======
+
+
 ## Other notes
 - The WarmUp exercise is also included in the solution as a Windows Form application.
-
->>>>>>> c05f154a836ba323d790a89b1fde7a0b5ca99920
 
 See [libraryapp.client/README.md](./libraryapp.client/README.md) for client details.
