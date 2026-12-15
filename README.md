@@ -1,12 +1,12 @@
 # LibraryApp
 
-A library management app with an Angular client, an HTTP API, and a gRPC service.
+A simple library management app built with .NET, Angular, and SQL featuring a RESTful API that communicates with an internal gRPC backend.
 
 ## Architecture
 
 - **libraryapp.client**: Angular web app; sends REST requests to the API.
 - **LibraryApp.Server**: ASP.NET Core HTTP API and Swagger; forwards requests to the service.
-- **LibraryApp.Service**: gRPC host containing business logic and SQL Server persistence.
+- **LibraryApp.Service**: Contains gRPC host, business logic, and SQL Server persistence.
 - **LibraryApp.Contracts**: shared protobuf and gRPC contracts.
 - **LibraryApp.Tests**: unit tests.
 
@@ -14,7 +14,7 @@ A library management app with an Angular client, an HTTP API, and a gRPC service
 Angular client -> HTTP API -> gRPC service -> business logic -> SQL Server
 ```
 
-## Setup
+## Setup (Did not go with docker to avoid additional env changes for a small app/db)
 1. Install the .NET 10 SDK, Node.js/npm, and SQL Server if not yet installed.
 2. Open Visual Studio Insiders / VS Code. In this setup, I have primarily used Visual Studio Insiders.
    - Your solution should look look like this
@@ -88,5 +88,9 @@ Pop-Location
 ```powershell
 dotnet test .\LibraryApp.Tests\LibraryApp.Tests.csproj
 ```
+
+## Other notes
+- The WarmUp exercise is also included in the solution as a Windows Form application.
+
 
 See [libraryapp.client/README.md](./libraryapp.client/README.md) for client details.
