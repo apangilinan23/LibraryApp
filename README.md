@@ -26,7 +26,7 @@ Angular client -> HTTP API -> gRPC service -> business logic -> SQL Server
 >
 > **What I would consider at larger scale:** [gRPC JSON transcoding](https://learn.microsoft.com/aspnet/core/grpc/json-transcoding) (`Microsoft.AspNetCore.Grpc.JsonTranscoding` with `Microsoft.AspNetCore.Grpc.Swagger`) would expose the gRPC service as REST with Swagger and remove the controllers and DTOs, at the cost of less control over the HTTP shape. Alternatively, a compile-time mapper such as Mapperly would remove the hand-written mapping code.
 
-## Setup (Check out docker branch and refer to readme for docker usage)
+## Setup (Optional: Check out docker_setup branch and refer to readme for docker usage. Otherwise, continue here if SQL instance is already installed on your device)
 1. Install the .NET 10 SDK, Node.js/npm, and SQL Server if not yet installed.
 2. Open Visual Studio Insiders / VS Code. In this setup, I have primarily used Visual Studio Insiders.
    - Your solution should look look like this
