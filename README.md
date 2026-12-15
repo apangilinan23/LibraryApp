@@ -1,12 +1,12 @@
 # LibraryApp
 
-A library management app with an Angular client, an HTTP API, and a gRPC service.
+A simple library management app built with .NET, Angular, and SQL featuring a RESTful API that communicates with an internal gRPC backend.
 
 ## Architecture
 
 - **libraryapp.client**: Angular web app; sends REST requests to the API.
 - **LibraryApp.Server**: ASP.NET Core HTTP API and Swagger; forwards requests to the service.
-- **LibraryApp.Service**: gRPC host containing business logic and SQL Server persistence.
+- **LibraryApp.Service**: Contains gRPC host, business logic, and SQL Server persistence.
 - **LibraryApp.Contracts**: shared protobuf and gRPC contracts.
 - **LibraryApp.Tests**: unit, functional, integration, and system tests.
 
@@ -14,7 +14,7 @@ A library management app with an Angular client, an HTTP API, and a gRPC service
 Angular client -> HTTP API -> gRPC service -> business logic -> SQL Server
 ```
 
-## Setup
+## Setup (Did not go with docker to avoid additional env changes for a small app/db)
 1. Install the .NET 10 SDK, Node.js/npm, and SQL Server if not yet installed.
 2. Open Visual Studio Insiders / VS Code. In this setup, I have primarily used Visual Studio Insiders.
    - Your solution should look look like this
@@ -89,6 +89,7 @@ Pop-Location
 dotnet test .\LibraryApp.Tests\LibraryApp.Tests.csproj
 ```
 
+<<<<<<< HEAD
 Tests are tagged by category, so each level can be run on its own:
 
 | Category | What it covers | Needs SQL Server |
@@ -117,5 +118,10 @@ The system tests start the real `LibraryApp.Server` and `LibraryApp.Service` hos
 - The test runner needs permission to create and drop databases on that server.
 - Every test database is created with a generated name beginning with `LibraryApp_Test_`; the suite only creates, migrates, and drops its own generated database. It never modifies application databases or any database outside this prefix.
 - SQL Server integration/system tests fail with a clear connection or migration error when infrastructure is unavailable; they are not skipped or silently passed.
+=======
+## Other notes
+- The WarmUp exercise is also included in the solution as a Windows Form application.
+
+>>>>>>> c05f154a836ba323d790a89b1fde7a0b5ca99920
 
 See [libraryapp.client/README.md](./libraryapp.client/README.md) for client details.
