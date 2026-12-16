@@ -132,6 +132,6 @@ The system tests start the real `LibraryApp.Server` and `LibraryApp.Service` hos
 
 
 ## Other notes
-- The WarmUp exercise is also included in the solution as a Windows Form application.
+- The WarmUp exercise is also included in the solution as a Windows Form application. You can start it separately via a terminal or the startup configuration too.
 
 See [libraryapp.client/README.md](./libraryapp.client/README.md) for client details.
